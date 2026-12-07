@@ -35,7 +35,6 @@ public class GameManager : SingletonBehaviour<GameManager>
 
 
     public event Action OnGameClear;
-    public event Action OnGameOver;
 
 
     protected override void Awake()
@@ -50,12 +49,6 @@ public class GameManager : SingletonBehaviour<GameManager>
     public void GameClear()
     {
         OnGameClear?.Invoke();
-    }
-
-    public void GameOver()
-    {
-        MetaProgressManager.Instance?.OnGameOver();
-        OnGameOver?.Invoke();
     }
 
 

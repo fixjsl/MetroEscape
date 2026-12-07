@@ -1,6 +1,9 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
+// 레시피를 어디서 만드나
+public enum CraftStation { Workbench, Campfire }
+
 [CreateAssetMenu(fileName = "RecipeSO", menuName = "Scriptable Objects/RecipeSO")]
 public class RecipeSO : ScriptableObject
 {
@@ -11,6 +14,7 @@ public class RecipeSO : ScriptableObject
         public int amount;
     }
 
+    public CraftStation station = CraftStation.Workbench;
     public ItemBase result;
     public int resultcount = 1;
     public List<Ingredient> ingredients = new();

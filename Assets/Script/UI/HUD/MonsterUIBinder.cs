@@ -6,7 +6,6 @@ public class MonsterUIBinder : MonoBehaviour
 {
     [SerializeField] private MonsterUI monsterUIPrefab;
     [SerializeField] private Transform hpUIPoint;
-    [SerializeField] private Transform detectionUIPoint;
 
     private MonsterStateMachine monster;
     private MonsterUI monsterUI;
@@ -17,7 +16,7 @@ public class MonsterUIBinder : MonoBehaviour
         if (monsterUIPrefab == null) return;
         monster = GetComponent<MonsterStateMachine>();
         monsterUI = Instantiate(monsterUIPrefab);
-        monsterUI.Init(monster, hpUIPoint, detectionUIPoint);
+        monsterUI.Init(monster, hpUIPoint);
         monster.Hidden += OnHidden;
         monster.Respawned += monsterUI.ResetForRespawn;
     }

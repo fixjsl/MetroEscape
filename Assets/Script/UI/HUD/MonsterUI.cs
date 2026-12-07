@@ -9,14 +9,10 @@ public class MonsterUI : MonoBehaviour
     [SerializeField] private float ghostDelay = 0.5f;   // 줄어들기 시작까지 대기
     [SerializeField] private float ghostSpeed = 2f;     // 줄어드는 속도
 
-    [Header("Detection")]
-    [SerializeField] private Image detectionFill;
-    [SerializeField] private Image detect;
+    // 추적 게이지는 플레이어에게 보여 주지 않음 (디버그 수치는 MonsterDebug)
 
     private MonsterStateMachine monster;
     private Transform hpAnchor;
-    private Transform detectionAnchor;
-    private System.Action<float> onDetectionChanged;
 
     private float ghostTimer;
     private bool ghostWaiting;
@@ -26,12 +22,10 @@ public class MonsterUI : MonoBehaviour
     private bool        _wasInCone    = false;
     private const float REVEAL_DURATION = 10f;
 
-    public void Init(MonsterStateMachine target, Transform hpPoint, Transform detectionPoint)
+    public void Init(MonsterStateMachine target, Transform hpPoint)
     {
         monster = target;
         hpAnchor = hpPoint;
-        detectionAnchor = detectionPoint;
-        detect.gameObject.SetActive(false);
 
         // UICamera를 Canvas에 자동 연결
         var canvas = GetComponent<Canvas>();
@@ -48,16 +42,7 @@ public class MonsterUI : MonoBehaviour
 
         monster.status.ChangeHP += OnHPChanged;
         monster.status.OnDie += OnMonsterDie;
-        onDetectionChanged = (gauge) =>
-        {
-            if (detectionFill != null)
-                detectionFill.fillAmount = gauge / MonsterStateMachine.MaxDetectionGauge;
-            if (gauge >= MonsterStateMachine.MaxDetectionGauge && detect != null)
-                detect.gameObject.SetActive(true);
-        };
-        monster.status.ChangeDetectionGauge += onDetectionChanged;
         OnHPChanged(monster.status.Hp);
-        detectionFill.fillAmount = 0f;
     }
 
     // MonsterFlashlightVisibility 와 동일한 콘 판정 — 몬스터 위치 기준
@@ -131,19 +116,8 @@ public class MonsterUI : MonoBehaviour
             ghostFill.fillAmount = Mathf.MoveTowards(ghostFill.fillAmount, hpFill.fillAmount, ghostSpeed * Time.deltaTime);
         }
 
-        if (Camera.main != null)
-        {
-            Vector3 camForward = Camera.main.transform.forward;
-
-            if (hpAnchor != null)
-            {
-                hpFill.transform.parent.position = hpAnchor.position;
-            }
-            if (detectionAnchor != null)
-            {
-                detectionFill.transform.parent.position = detectionAnchor.position;
-            }
-        }
+        if (hpAnchor != null)
+            hpFill.transform.parent.position = hpAnchor.position;
     }
 
     void OnHPChanged(float hp)
@@ -173,8 +147,6 @@ public class MonsterUI : MonoBehaviour
         _cg.alpha = 0f;
         _revealTimer = 0f;
         _wasInCone = false;
-        detect.gameObject.SetActive(false);
-        detectionFill.fillAmount = 0f;
         OnHPChanged(monster.status.Maxhp);
     }
 
@@ -184,7 +156,6 @@ public class MonsterUI : MonoBehaviour
         {
             monster.status.ChangeHP -= OnHPChanged;
             monster.status.OnDie -= OnMonsterDie;
-            monster.status.ChangeDetectionGauge -= onDetectionChanged;
         }
     }
 }

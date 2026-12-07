@@ -28,15 +28,10 @@ public class MonsterStatus : ScriptableObject
     public float detection_gauge
     {
         get => _detection_gauge;
-        set
-        {
-            _detection_gauge = Mathf.Clamp(value, 0, 100);
-            ChangeDetectionGauge?.Invoke(_detection_gauge);
-        }
+        set => _detection_gauge = Mathf.Clamp(value, 0, 100);
     }
     public float recovery;
     public float detectionSpeed = 10f;
-    public float instantDetectRange = 10f;
 
     public Vector3 battleHalfExtents;
     public float stunTime;
@@ -50,6 +45,5 @@ public class MonsterStatus : ScriptableObject
     public int[] AttackHashes => _attackHashes ??= System.Array.ConvertAll(attackAnimNames, UnityEngine.Animator.StringToHash);
 
     public event Action<float> ChangeHP;
-    public event Action<float> ChangeDetectionGauge;
     public event Action OnDie;
 }

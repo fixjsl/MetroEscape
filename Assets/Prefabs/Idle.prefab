@@ -910,16 +910,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStateMachine
   crouchHeight: 1
   status:
-    Chance: 1
     Name: 
     Maxhp: 100
     MaxStamina: 100
     curMaxStamina: 0
     currentspeed: 0
     walkspeed: 15
-    crunchspeed: 10
+    crouchspeed: 10
     sprintspeed: 30
-    crunchsprintspeed: 0
+    crouchsprintspeed: 0
     parryduration: 0
     DodgeCooldown: 3
     parryCost: 0
@@ -931,17 +930,21 @@ MonoBehaviour:
     _noiseCrouch: 0
     _noiseWalk: 0
     _noiseSprint: 0
-    staminaRecoverey: 10
+    StaminaRecovery: 10
     hungerDecreasePerMinute: 0.1
     waterDecreasePerMinute: 0.3
-    baseHungerDecreasePerMinute: 0
-    baseWaterDecreasePerMinute: 0
-    baseStaminaRecovery: 0
+    hungerDecreaseSlow: 0.05
+    waterDecreaseSlow: 0.15
+    slowBelow: 60
+    penaltyThreshold: 30
     dodgeSpeed: 10
     maxCarryWeight: 0
     curMaxCarryWeight: 0
     maxSlots: 0
-  currentWeapon: {fileID: 0}
+    curdeathItemLossRate: 0
+    overweightLimitRatio: 1.5
+    overweightStaminaRatio: 0.6
+    overweightSpeedRatio: 0.7
   weaponSlot: {fileID: 3294861063253619175}
   attackHitbox: {fileID: 691597902775006012}
   flashlight: {fileID: 0}
@@ -950,11 +953,10 @@ MonoBehaviour:
   dodgeSound: {fileID: 0}
   hitSound: {fileID: 0}
   deathSound: {fileID: 0}
-  MoveInput: 0
   startItem: {fileID: 0}
   startItemCount: 1
+  deathDropPrefab: {fileID: 3549374721139840559, guid: 9ba096c6a3382f244a53491a2b6dcf7b, type: 3}
   fallMultiplier: 3
-  debugMode: 0
 --- !u!114 &1522124790129944277
 MonoBehaviour:
   m_ObjectHideFlags: 0

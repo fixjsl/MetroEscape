@@ -41,7 +41,7 @@ namespace PlayerStates
         {
             if (player.isMovementLocked) return;
             if (!canChanged) return;
-            player.status.currentspeed = canSprint ? sprintSpeed : walkSpeed;   
+            player.status.currentspeed = (canSprint ? sprintSpeed : walkSpeed) * player.status.SpeedMultiplier;   // 과적이면 느려짐
             player.Rb.linearVelocity = new Vector3(player.input.MoveInput * player.status.currentspeed, player.Rb.linearVelocity.y, 0f);
         }
 

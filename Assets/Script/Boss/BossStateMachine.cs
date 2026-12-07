@@ -25,7 +25,7 @@ public class BossStateMachine : MonsterStateMachine
         else
             ChangeState<MonsterStates.Attack>();
     }
-    public override bool CountsAsKill => false;
+    public override bool CanBeExecuted() => false;   // 보스는 기습 불가 (그로기 약점공격만)
     public override bool IgnoresHitReaction => ActiveState.isBlock || ActiveState is MonsterStates.Attack;
     public override bool KeepsBattleTimer => true;
     public override bool Patrols => false;

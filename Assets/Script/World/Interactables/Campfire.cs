@@ -12,14 +12,11 @@ public class Campfire : InteractableBase
     [SerializeField] private Sprite fuelIcon;
     [SerializeField] private int requiredFuelCount = 3;
     [SerializeField] private ItemBase lighterItem;
-    [SerializeField] private ItemBase rawMeat;
-    [SerializeField] private ItemBase cookedMeat;
 
     public bool IsBurning { get; private set; }
     public Sprite FuelIcon => fuelIcon;
     public int RequiredFuelCount => requiredFuelCount;
     public ItemBase LighterItem => lighterItem;
-    public ItemBase RawMeat => rawMeat;
 
     public event Action Changed;
 
@@ -32,17 +29,28 @@ public class Campfire : InteractableBase
     public override string InteractMessage =>
         Prompt(IsBurning ? "요리하기" : "불피우기");
 
+    // 불이 꺼져 있으면 불 피우기 창, 붙어 있으면 요리 레시피 창 (제작 창을 화로 모드로)
     protected override void OnInteractInternal(Vector3 interacterPosition)
     {
+        if (IsBurning) { ToggleCooking(); return; }
         var window = GameUI.Campfire;
         if (window == null) return;
         if (window.IsOpen) window.Close();
         else window.Open(this);
     }
 
+    public void ToggleCooking()
+    {
+        var cooking = GameUI.Cooking;
+        if (cooking == null) return;
+        if (cooking.IsOpen) cooking.Close();
+        else cooking.OpenAt(CraftStation.Campfire, () => IsBurning);
+    }
+
     protected override void OnPlayerExited(PlayerStateMachine player)
     {
         GameUI.Campfire?.Close();
+        if (GameUI.Cooking != null && GameUI.Cooking.IsOpen) GameUI.Cooking.Close();
     }
 
     public static int CountFuel(Inventory inv)
@@ -61,12 +69,6 @@ public class Campfire : InteractableBase
         if (CountFuel(inv) < requiredFuelCount) return false;
         if (lighterItem == null) return true;
         inv.slots.TryGetValue(lighterItem.itemcode, out int have);
-        return have >= 1;
-    }
-    public bool CanCook(Inventory inv)
-    {
-        if (!IsBurning) return false;
-        inv.slots.TryGetValue(rawMeat.itemcode, out int have);
         return have >= 1;
     }
     // 연료 소비 순서: 인벤토리 획득 순서(맨 위)부터 차례로 소비됨
@@ -104,15 +106,6 @@ public class Campfire : InteractableBase
         if (fireAudioSource != null) fireAudioSource.Play();
         RefreshPrompt();
         StartCoroutine(BurnRoutine());
-        Changed?.Invoke();
-    }
-
-    public void CookMeat()
-    {
-        var inv = PlayerStateMachine.Instance.inventory;
-        if (!CanCook(inv)) return;
-        if (!inv.RemoveItem(rawMeat, 1)) return;
-        if (!inv.AddItem(cookedMeat)) inv.AddItem(rawMeat, 1, false);
         Changed?.Invoke();
     }
 

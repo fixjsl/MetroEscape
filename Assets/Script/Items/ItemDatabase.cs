@@ -48,16 +48,25 @@ public class ItemDatabase : ScriptableObject
         }
         return errors;
     }
+    // 제작대 탭별 레시피 (화로 레시피는 빠짐)
     public IEnumerable<RecipeSO> RecipesFor(ItemType tab)
     {
         foreach (var r in recipes)
         {
-            if (r == null || r.result == null) continue;
+            if (r == null || r.result == null || r.station != CraftStation.Workbench) continue;
             var type = r.result.itemType;
             // 지금 CraftingUI:78-79의 규칙 그대로: 소모품 탭에는 설치물(InteractObject)도 함께
             if (type == tab || (tab == ItemType.Consumable && type == ItemType.InteractObject))
                 yield return r;
         }
+    }
+
+    // 그 작업대의 레시피 전부 (화로 요리 목록)
+    public IEnumerable<RecipeSO> RecipesAt(CraftStation station)
+    {
+        foreach (var r in recipes)
+            if (r != null && r.result != null && r.station == station)
+                yield return r;
     }
 
 #if UNITY_EDITOR

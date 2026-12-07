@@ -19,8 +19,6 @@ namespace MonsterStates
             col.isTrigger = true;
             col.enabled = true;
             Monster.gameObject.layer = LayerCache.Die;
-            if(Monster.CountsAsKill)
-                MetaProgressManager.Instance?.AddKill();
             if (Monster.Corpse != null) Monster.Corpse.enabled = true;
         }
         public override void Exit()

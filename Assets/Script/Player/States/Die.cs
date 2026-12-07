@@ -18,13 +18,10 @@ namespace PlayerStates
             player.Rb.isKinematic = true;
             player.gameObject.layer = LayerCache.Die;
             player.OnDisable();
-            player.inventory.LoseOnDeath(player.status.curdeathItemLossRate);
+            var lost = player.inventory.LoseOnDeath(player.status.curdeathItemLossRate);
+            DeathDrop.Spawn(player.DeathDropPrefab, player.transform.position, lost);   // 잃은 아이템은 사망 지점에 남음
             player.effects.ClearOnDeath();
-            player.status.Chance--;     
-            if (player.status.Chance >0)
-                player.StartCoroutine(RespawnRoutine());
-            else
-                GameManager.Instance.GameOver();
+            player.StartCoroutine(RespawnRoutine());   // 목숨 제한 없음, 항상 부활
         }
 
         private IEnumerator RespawnRoutine()

@@ -28,23 +28,12 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
             owner.SetTarget(hitPlayers[0].GetComponent<PlayerStateMachine>());
             var target = owner.Targetplayer;
 
-            // 전투범위 안 + 빛 → 즉시 감지 / 탐지범위 안 → 게이지 누적
-            float dist = Vector3.Distance(owner.transform.position, target.transform.position);
-            bool instantDetect = target.status.currentbrighten > 0f
-                && dist <= status.battleHalfExtents.x;
+            // 빛·소리로만 게이지가 오름 (가까울수록 많이). 몸이 닿으면 100은 MonsterStateMachine.OnCollisionEnter
+            float awareness = CalculateSoundAwareness(target) + CalculateLightAwareness(target);
+            status.detection_gauge += awareness * status.detectionSpeed * 0.1f;
 
-            if (instantDetect)
-            {
-                status.detection_gauge = MonsterStateMachine.MaxDetectionGauge;
-            }
-            else
-            {
-                float awareness = CalculateSoundAwareness(target) + CalculateLightAwareness(target);
-                status.detection_gauge += awareness * status.detectionSpeed * 0.1f;
-
-                if (awareness <= 0)
-                    DecayDetectionGauge();
-            }
+            if (awareness <= 0)
+                DecayDetectionGauge();
 
             // 감지 게이지 초과 시 Chase 전환
             if (status.detection_gauge >= MonsterStateMachine.MaxDetectionGauge)

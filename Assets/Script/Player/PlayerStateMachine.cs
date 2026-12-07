@@ -61,6 +61,8 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
 
     [SerializeField] private ItemBase startItem;
     [SerializeField] private int startItemCount = 1;
+    [SerializeField] private DeathDrop deathDropPrefab;   // 사망 시 잃은 아이템을 담아 사망 지점에 남기는 더미
+    public DeathDrop DeathDropPrefab => deathDropPrefab;
     public EffectRunner effects;
 
     //
@@ -87,7 +89,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         inventory = new Inventory(status);
         status.curMaxCarryWeight = status.maxCarryWeight;
         if (startItem != null)
-            inventory.AddItem(startItem, startItemCount, countAsGathered: false);
+            inventory.AddItem(startItem, startItemCount);
         Rb = GetComponent<Rigidbody>();
         Col = GetComponent<BoxCollider>();
         StandSize = Col.size;
@@ -231,8 +233,8 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
                         execTarget = stunHits[0].GetComponentInParent<MonsterStateMachine>();
                     }
 
-                    // detection_gauge 50 이하 처형
-                    if (execTarget == null)
+                    // 기습: 광원 Off + 발각 전 적
+                    if (execTarget == null && !equip.IsLightOn)
                     {
                         Collider[] monsterHits = Physics.OverlapSphere(transform.position,
                             executionRange, 1 << LayerCache.Monster);
@@ -252,7 +254,10 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
                     else ChangeState<Attack>();
                     break;
                 }
-            case StateType.Parry: if (fsm.Get<Parry>().CanEnter()) ChangeState<Parry>(); break;
+            case StateType.Parry:
+                if (fsm.Get<Parry>().CanEnter()) ChangeState<Parry>();
+                else if (!equip.IsLightOn) ChangeState<Guard>();   // 패링은 광원 On일 때만, Off면 바로 방어
+                break;
             case StateType.Dodge:
                 {
                     if (fsm.Get<Dodge>().CanEnter())

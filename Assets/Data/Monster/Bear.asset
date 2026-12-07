@@ -24,7 +24,7 @@ MonoBehaviour:
   detectionSpeed: 10
   instantDetectRange: 10
   battleHalfExtents: {x: 75, y: 50, z: 20}
-  stunTime: 4
+  stunTime: 6
   knockbackForce: 0
   minSeparation: 55
   maxSeparation: 80

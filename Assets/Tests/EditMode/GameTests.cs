@@ -115,7 +115,7 @@ public class InventoryTests : ItemTestBase
         UseItems(water);
         var inv = new Inventory(status);
 
-        Assert.IsTrue(inv.AddItem(water, 12, countAsGathered: false));
+        Assert.IsTrue(inv.AddItem(water, 12));
         Assert.AreEqual(3, inv.UsedSlots);              // 5 + 5 + 2
     }
 
@@ -126,7 +126,7 @@ public class InventoryTests : ItemTestBase
         UseItems(water);
         var inv = new Inventory(status);
 
-        Assert.IsFalse(inv.AddItem(water, 16, countAsGathered: false));   // 3칸 × 5 = 15까지
+        Assert.IsFalse(inv.AddItem(water, 16));   // 3칸 × 5 = 15까지
         Assert.IsFalse(inv.slots.ContainsKey(1));
     }
 
@@ -137,19 +137,8 @@ public class InventoryTests : ItemTestBase
         UseItems(water);
         var inv = new Inventory(status);
 
-        Assert.AreEqual(15, inv.AddUpTo(water, 20, countAsGathered: false));
+        Assert.AreEqual(15, inv.AddUpTo(water, 20));
         Assert.AreEqual(15, inv.slots[1]);
-    }
-
-    [Test]
-    public void 무게를_넘으면_못_넣음()
-    {
-        var rock = NewItem(2, 0, 30f);                  // 칸 제한 없음, 하나에 30
-        UseItems(rock);
-        var inv = new Inventory(status);
-
-        Assert.AreEqual(3, inv.AddUpTo(rock, 5, countAsGathered: false));   // 100 / 30 = 3개
-        Assert.AreEqual(90f, inv.currentWeight, 1e-3f);
     }
 
     [Test]
@@ -158,7 +147,7 @@ public class InventoryTests : ItemTestBase
         var water = NewItem(1, 5, 1f);
         UseItems(water);
         var inv = new Inventory(status);
-        inv.AddItem(water, 6, countAsGathered: false);
+        inv.AddItem(water, 6);
 
         Assert.IsTrue(inv.RemoveItem(water, 6));
         Assert.AreEqual(0, inv.UsedSlots);
@@ -185,7 +174,7 @@ public class RecipeTests : ItemTestBase
         var bandage = NewItem(11, 10, 0.1f);
         UseItems(cloth, bandage);
         var inv = new Inventory(status);
-        inv.AddItem(cloth, 3, countAsGathered: false);
+        inv.AddItem(cloth, 3);
         var recipe = NewRecipe(bandage, 1, (cloth, 2));
 
         Assert.IsTrue(recipe.CanCraft(inv));
@@ -201,7 +190,7 @@ public class RecipeTests : ItemTestBase
         var bandage = NewItem(11, 10, 0.1f);
         UseItems(cloth, bandage);
         var inv = new Inventory(status);
-        inv.AddItem(cloth, 1, countAsGathered: false);
+        inv.AddItem(cloth, 1);
         var recipe = NewRecipe(bandage, 1, (cloth, 2));
 
         Assert.IsFalse(recipe.CanCraft(inv));
@@ -213,10 +202,10 @@ public class RecipeTests : ItemTestBase
     public void 결과가_안_들어가면_재료를_돌려놓음()
     {
         var cloth = NewItem(10, 10, 1f);
-        var anvil = NewItem(12, 1, 99f);                // 너무 무거워서 못 넣음
+        var anvil = NewItem(12, 1, 999f);               // 과적 상한(150)보다 무거워서 못 넣음
         UseItems(cloth, anvil);
         var inv = new Inventory(status);
-        inv.AddItem(cloth, 5, countAsGathered: false);
+        inv.AddItem(cloth, 5);
         var recipe = NewRecipe(anvil, 1, (cloth, 2));
 
         Assert.IsFalse(recipe.Craft(inv));

@@ -6,7 +6,12 @@ public class Inventory
 {
     private PlayerStatus status;
     public Dictionary<int, int> slots { get; private set; } = new Dictionary<int, int>();
-    public float currentWeight { get; private set; }
+    private float _currentWeight;
+    public float currentWeight
+    {
+        get => _currentWeight;
+        private set { _currentWeight = value; status.SetCarriedWeight(value); }   // 과적 판정은 PlayerStatus가 함
+    }
     public int[] QuickSlots { get; private set; } = new int[2];
 
     public event Action OnInventoryChanged;
@@ -39,7 +44,7 @@ public class Inventory
     public int CanAdd(ItemBase item, int num)
     {
         int weightCanNum;
-        float remain = status.curMaxCarryWeight - currentWeight;
+        float remain = status.MaxCarryLimit - currentWeight;              // 한도를 넘어 과적 상한까지 주울 수 있음
         weightCanNum = Mathf.FloorToInt(remain / item.weight + 0.0001f);   // 오차 여유
         weightCanNum = Mathf.Max(0, weightCanNum);
         slots.TryGetValue(item.itemcode, out int cur);                     // 없으면 cur = 0
@@ -54,7 +59,7 @@ public class Inventory
 
         return Mathf.Min(num, weightCanNum, slotCanNum);
     }
-    public int AddUpTo(ItemBase item, int num,bool countAsGathered = true)
+    public int AddUpTo(ItemBase item, int num)
     {
         int n = CanAdd(item, num);
 
@@ -68,23 +73,21 @@ public class Inventory
         slots[item.itemcode] = cur + n;
         currentWeight += item.weight * n;
 
-        if (countAsGathered)
-            MetaProgressManager.Instance?.AddGather(item, n);    // 넣은 만큼만 채집으로 셈
         OnInventoryChanged?.Invoke();
         return n;
     }
     private void NotifyFull(ItemBase item, int fitted)
     {
-        bool weightFull = currentWeight + item.weight * (fitted + 1) > status.curMaxCarryWeight + 0.0001f;
+        bool weightFull = currentWeight + item.weight * (fitted + 1) > status.MaxCarryLimit + 0.0001f;
         if (weightFull) OnInventoryFull?.Invoke();
         else OnSlotsFull?.Invoke();
     }
 
-    public bool AddItem(ItemBase item, int num = 1, bool countAsGathered = true)
+    public bool AddItem(ItemBase item, int num = 1)
     {
         int n = CanAdd(item, num);
         if (n < num) { NotifyFull(item, n); return false; }     // 전부 아니면 아무것도 안 넣음
-        AddUpTo(item, num, countAsGathered);
+        AddUpTo(item, num);
         return true;
     }
 
@@ -109,7 +112,7 @@ public class Inventory
 
     // 취소된 조작을 되돌릴 때만 사용한다.
     // 직전에 이 인벤토리에서 차감한 수량을 그대로 복원하는 용도이므로 무게·슬롯 한도를 검사하지 않으며,
-    // 최초 획득 연출과 수집 지표에도 반영하지 않는다. 일반적인 아이템 획득에는 AddItem을 사용한다.
+    // 최초 획득 연출에도 반영하지 않는다. 일반적인 아이템 획득에는 AddItem을 사용한다.
     public void RestoreItem(ItemBase itemBase, int num = 1)
     {
         if (itemBase == null || num <= 0) return;
@@ -167,50 +170,48 @@ public class Inventory
         }
     }
 
-    public void LoseOnDeath(float rate)
-{
-    
-    if (rate <= 0f || slots.Count == 0) return;
-
-    var kinds  = new List<ItemBase>();   // 비유니크 종류
-    var counts = new List<int>();
-    var uniques = new List<(ItemBase item, int count)>();
-    int total = 0, uniqueTotal = 0;
-
-    foreach (var pair in slots)
+    // 사망 시 키 아이템을 뺀 아이템 중 rate만큼을 무작위(수량 가중)로 잃는다. 잃은 목록을 돌려줘서 사망 지점에 남길 수 있게 함
+    public List<(ItemBase item, int count)> LoseOnDeath(float rate)
     {
-        
-        if (!ItemManager.TryGet(pair.Key, out var item)) continue;
-        if(item.itemType == ItemType.KeyItem) continue; // 키 아이템은 소실되지 않음
-        total += pair.Value;
-        if (LootTable.IsUniqueItem(pair.Key)) { uniques.Add((item, pair.Value)); uniqueTotal += pair.Value; }
-        else { kinds.Add(item); counts.Add(pair.Value); }
-    }
-    if (total == 0) return;
+        var lost = new List<(ItemBase item, int count)>();
+        if (rate <= 0f || slots.Count == 0) return lost;
 
-    int target = Mathf.FloorToInt(total * rate);
+        var kinds  = new List<ItemBase>();
+        var counts = new List<int>();
+        int total = 0;
 
-    // 유니크는 전량 소실
-    foreach (var (item, count) in uniques) RemoveItem(item, count);
+        foreach (var pair in slots)
+        {
+            if (!ItemManager.TryGet(pair.Key, out var item)) continue;
+            if (item.itemType == ItemType.KeyItem) continue; // 키 아이템은 소실되지 않음
+            total += pair.Value;
+            kinds.Add(item); counts.Add(pair.Value);
+        }
+        if (total == 0) return lost;
 
-    // 남은 몫을 수량 가중으로 뽑되, 결과만 누적한다
-    int pool = total - uniqueTotal;
-    int remain = Mathf.Clamp(target - uniqueTotal, 0, pool);
-    var loss = new int[kinds.Count];
+        // 잃을 몫을 수량 가중으로 뽑되, 결과만 누적한다
+        int pool = total;
+        int remain = Mathf.FloorToInt(total * rate);
+        var loss = new int[kinds.Count];
 
-    for (int n = 0; n < remain; n++)
-    {
-        int pick = UnityEngine.Random.Range(0, pool);
+        for (int n = 0; n < remain; n++)
+        {
+            int pick = UnityEngine.Random.Range(0, pool);
+            for (int i = 0; i < kinds.Count; i++)
+            {
+                int avail = counts[i] - loss[i];
+                if (pick < avail) { loss[i]++; pool--; break; }
+                pick -= avail;
+            }
+        }
+
+        // 실제 제거는 종류마다 한 번
         for (int i = 0; i < kinds.Count; i++)
         {
-            int avail = counts[i] - loss[i];
-            if (pick < avail) { loss[i]++; pool--; break; }
-            pick -= avail;
+            if (loss[i] <= 0) continue;
+            RemoveItem(kinds[i], loss[i]);
+            lost.Add((kinds[i], loss[i]));
         }
+        return lost;
     }
-
-    // 실제 제거는 종류마다 한 번
-    for (int i = 0; i < kinds.Count; i++)
-        if (loss[i] > 0) RemoveItem(kinds[i], loss[i]);
-}
 }

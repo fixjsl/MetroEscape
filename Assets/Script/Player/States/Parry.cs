@@ -13,7 +13,7 @@ namespace PlayerStates
         {
             isBlock = true;
         }
-        public override bool CanEnter() => !player.status.isTired;
+        public override bool CanEnter() => !player.status.isTired && player.equip.IsLightOn;   // 패링은 광원 On일 때만
 
         public override void Enter()
         {

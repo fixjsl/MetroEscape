@@ -1,7 +1,6 @@
 ﻿using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.InputSystem;
 
 public class CampfireUI : UIPanel<CampfireUI>, ICampfireWindow
 {
@@ -45,14 +44,14 @@ public class CampfireUI : UIPanel<CampfireUI>, ICampfireWindow
 
         if (campfire.IsBurning)
         {
-            inv.slots.TryGetValue(campfire.RawMeat.itemcode, out int haveMeat);
-            fuelSlot.Setup(campfire.RawMeat, 1, haveMeat);
+            fuelSlot.gameObject.SetActive(false);
             lighterSlot.gameObject.SetActive(false);
-            actionButtonText.text = "굽기";
-            actionButton.interactable = campfire.CanCook(inv);
+            actionButtonText.text = "요리하기";
+            actionButton.interactable = true;
         }
         else
         {
+            fuelSlot.gameObject.SetActive(true);
             int haveFuel = Campfire.CountFuel(inv);
             fuelSlot.Setup(campfire.FuelIcon, campfire.RequiredFuelCount, haveFuel);
 
@@ -72,7 +71,11 @@ public class CampfireUI : UIPanel<CampfireUI>, ICampfireWindow
     {
         if (currentCampfire == null) return;
         if (currentCampfire.IsBurning)
-            currentCampfire.CookMeat();
+        {
+            var campfire = currentCampfire;
+            Close();
+            campfire.ToggleCooking();   // 불이 붙었으면 요리 레시피 창으로
+        }
         else
             currentCampfire.LightFire();
     }

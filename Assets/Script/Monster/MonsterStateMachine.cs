@@ -21,7 +21,6 @@ public class MonsterStateMachine : MonoBehaviour
     private Collider _col;
     public MonsterStatus status;
     public const float MaxDetectionGauge = 100f;   // 감지 게이지 최대(= 발견)
-    public const float ExecutableGauge = 50f;      // 이 값 이하면 처형 가능
     public int[] AttackHashes => status.AttackHashes;
     [SerializeField] private LootTable lootTable;
     [SerializeField] private ItemPickup itemPickupPrefab;
@@ -51,12 +50,18 @@ public class MonsterStateMachine : MonoBehaviour
     public virtual float ApproachAnimSpeed => 0.7f;
     public virtual bool KeepsBattleTimer => false;
     public virtual bool ScalesStunAnim => true;
-    public virtual bool CountsAsKill => true;
     public virtual bool RespawnsOnCycle => true;
     public virtual bool IgnoresHitReaction => ActiveState.isBlock;
     public virtual void OnAggro() {
         status.detection_gauge = MaxDetectionGauge;
         if (Targetplayer == null) SetTarget(PlayerStateMachine.Instance);
+    }
+    // 플레이어와 몸이 부딪히면 바로 발각
+    protected virtual void OnCollisionEnter(Collision collision)
+    {
+        if ((playerLayer.value & (1 << collision.gameObject.layer)) == 0) return;
+        if (status.detection_gauge >= MaxDetectionGauge) return;
+        OnAggro();
     }
     public virtual void stateInit()
     {
@@ -152,7 +157,8 @@ public class MonsterStateMachine : MonoBehaviour
                Mathf.Abs(delta.y) <= status.battleHalfExtents.y;
     }
 
-    public bool CanBeExecuted() => status.detection_gauge <= ExecutableGauge;
+    // 기습 가능: 아직 발각 전 (광원 Off 조건은 플레이어 쪽에서 봄). 보스는 기습 불가
+    public virtual bool CanBeExecuted() => status.detection_gauge < MaxDetectionGauge;
 
     public void SetTarget(PlayerStateMachine target)
     {

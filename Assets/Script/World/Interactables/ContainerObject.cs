@@ -73,6 +73,13 @@ public class ContainerObject : InteractableBase
         RefreshPrompt();
     }
 
+    // 정해진 내용으로 채움 (사망 드롭처럼 LootTable 없이 쓰는 경우)
+    public void SetContents(List<(ItemBase item, int count)> items)
+    {
+        contents = items;
+        ContentsChanged?.Invoke();
+    }
+
     public void CycleReset()
     {
         if (excludeFromCycle) return;

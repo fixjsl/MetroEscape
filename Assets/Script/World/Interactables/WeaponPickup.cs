@@ -2,14 +2,9 @@
 
 public class WeaponPickup : InteractableBase
 {
-    private Weapon weapon;
+    [SerializeField] private Weapon weapon;   // 탁자 위에 놓인 무기 (씬에서 연결)
 
     public override string InteractMessage => Prompt("줍기");
-
-    public void SetWeapon(Weapon weapon)
-    {
-        this.weapon = weapon;
-    }
 
     protected override void OnInteractInternal(Vector3 interacterPosition)
     {

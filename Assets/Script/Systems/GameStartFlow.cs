@@ -11,8 +11,8 @@ public class GameStartFlow : SingletonBehaviour<GameStartFlow>
     [SerializeField] private Button nextButton;
     [SerializeField] private Sprite[] pages;
 
-    [Header("Weapon Selection")]
-    [SerializeField] private GameObject weaponCardContainer;
+    [Header("Start Weapon")]
+    [SerializeField] private Weapon startWeaponPrefab;   // 첫 무기는 중식도 고정 (튜토리얼 씬에서는 탁자 위 WeaponPickup으로 줍기)
 
     private int currentPage = 0;
 
@@ -27,7 +27,6 @@ public class GameStartFlow : SingletonBehaviour<GameStartFlow>
         Time.timeScale = 0f;
         PlayerStateMachine.Instance.SetMovementLocked(true);
 
-        weaponCardContainer.SetActive(false);
         ShowPage(0);
         tutorialPanel.SetActive(true);
     }
@@ -45,23 +44,18 @@ public class GameStartFlow : SingletonBehaviour<GameStartFlow>
         else
         {
             tutorialPanel.SetActive(false);
-            weaponCardContainer.SetActive(true);
+            OnWeaponSelected();
         }
     }
 
+    // 설명 페이지를 다 넘기면 시작 무기를 쥐여 주고 게임 시작
     public void OnWeaponSelected()
     {
-        weaponCardContainer.SetActive(false);
-        PlayerStateMachine.Instance.SetMovementLocked(false);
-
         var player = PlayerStateMachine.Instance;
+        if (player.equip.CurrentWeapon == null && startWeaponPrefab != null)
+            player.equip.EquipWeapon(Instantiate(startWeaponPrefab));
 
-        LootTable.ResetUniquesForCycle();                       // 유니크 드롭 기록 초기화
-        MetaProgressManager.Instance?.ApplyPending(player.status, player.inventory);
-        player.status.Hp = player.status.Maxhp;                      // Maxhp를 올렸으므로 다시 채움
-
-        MetaProgressManager.Instance?.BeginSession();  
-
+        player.SetMovementLocked(false);
         Time.timeScale = 1f;
         GameManager.Instance.clock.Restart();
     }

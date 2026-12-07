@@ -21,7 +21,6 @@ public class TutorialManager : SingletonBehaviour<TutorialManager>
 
     [SerializeField] private Door weaponRoomDoor;
     [SerializeField] private Transform playerStopPoint;
-    [SerializeField] private GameObject weaponCardContainer;
     [SerializeField] private GameObject wolfPrefab;
     [SerializeField] private Transform wolfSpawnPoint;
     [SerializeField] private GameObject monsterPrefab;
@@ -115,18 +114,9 @@ public class TutorialManager : SingletonBehaviour<TutorialManager>
 
         player.ChangeState<Idle>();
         yield return new WaitForSecondsRealtime(0.3f);
+        player.SetMovementLocked(false);
 
-        // 카드 표시 + 시간 정지
-        if (weaponCardContainer != null) weaponCardContainer.SetActive(true);
-        Time.timeScale = 0f;
-
-        // 카드 선택 대기 (SelectWeapon에서 timeScale 1로 복구 + OnTrigger 호출)
-        yield return WaitForTrigger(TutorialTriggerType.WeaponSelected);
-        PlayerStateMachine.Instance.SetMovementLocked(false);
-
-        // 무기 선택 후 장착하면서 전투시작
-
-        // 6단계: 전투 시작
+        // 6단계: 탁자 위 중식도를 주우면(WeaponPickup이 CombatStart를 보냄) 전투 시작
         yield return WaitForTrigger(TutorialTriggerType.CombatStart);
         if (weaponRoomDoor != null) weaponRoomDoor.Break();
         if (tutorialWolf != null)

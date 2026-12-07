@@ -209,7 +209,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1121102563}
-  - {fileID: 1152228791}
   - {fileID: 1177250704}
   - {fileID: 293164793}
   - {fileID: 1627093247}
@@ -305,58 +304,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 9124756579553351705, guid: 8b6f0c657ec88174e9dc72a0bdd5fd51, type: 3}
   m_PrefabInstance: {fileID: 1121102562}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1152228790
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1152228791}
-  - component: {fileID: 1152228792}
-  m_Layer: 0
-  m_Name: MetaProgressManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1152228791
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1152228790}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 550787608}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1152228792
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1152228790}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8e55499d217c37d4c8ff53dd96f9cb52, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MetaProgressManager
-  allPerks:
-  - {fileID: 11400000, guid: 9ad773b9e4c8b2c498c8afa5658ea628, type: 2}
-  - {fileID: 11400000, guid: 1aad0ca204068e748ba25a6b76f8b697, type: 2}
-  - {fileID: 11400000, guid: 94511b2d2c12ca04fbbc12d3607cc584, type: 2}
-  - {fileID: 11400000, guid: 6a465a8ba0981674bb781b9e88432336, type: 2}
-  - {fileID: 11400000, guid: e5514960195481f49884bc74772cd30b, type: 2}
-  - {fileID: 11400000, guid: 4ff477baa9735da47b1a46c3b2b47af1, type: 2}
-  - {fileID: 11400000, guid: 1e55217eebb040843a54d9b561e91e4b, type: 2}
 --- !u!1 &1177250703
 GameObject:
   m_ObjectHideFlags: 0

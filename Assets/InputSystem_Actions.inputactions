@@ -70,15 +70,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Reload",
-                    "type": "Button",
-                    "id": "01060427-ac30-4706-83c6-b48d68a67826",
-                    "expectedControlType": "",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "LightTogle",
                     "type": "Button",
                     "id": "2178faa6-4ae9-4a7f-9d55-ca8bb57607b9",
@@ -294,17 +285,6 @@
                 },
                 {
                     "name": "",
-                    "id": "eecd1dad-68ae-4fdc-9783-9e4ae18e9e9c",
-                    "path": "<Keyboard>/r",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "",
-                    "action": "Reload",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
                     "id": "94a67266-cbe3-4b01-b38b-c943d086e7f5",
                     "path": "<Keyboard>/q",
                     "interactions": "",
@@ -317,7 +297,7 @@
                 {
                     "name": "",
                     "id": "954870a3-dc9c-426e-86c6-2c40fdc2764e",
-                    "path": "<Keyboard>/tab",
+                    "path": "<Keyboard>/e",
                     "interactions": "",
                     "processors": "",
                     "groups": "",

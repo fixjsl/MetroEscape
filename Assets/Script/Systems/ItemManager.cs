@@ -11,6 +11,7 @@ public class ItemManager : SingletonBehaviour<ItemManager>
     public static IReadOnlyList<ItemBase> Items => db.Items;
     public static IReadOnlyList<RecipeSO> Recipes => db.Recipes;
     public static IEnumerable<RecipeSO> RecipesFor(ItemType tab) => db.RecipesFor(tab);
+    public static IEnumerable<RecipeSO> RecipesAt(CraftStation station) => db.RecipesAt(station);
     protected override void Awake()
     {
         base.Awake();
