@@ -9,15 +9,12 @@ name: EditMode Tests
 
 on:
   push:
-    branches: [ "리팩토링중", "어셈블리분리" ]
+    branches: [ "리팩토링중", "어셈블리분리", "코어씬-씬스트리밍" ]
   workflow_dispatch:            # Actions 탭에서 수동 실행
 
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  UNITY_EXE: C:\Program Files\Unity\Hub\Editor\6000.3.26f1\Editor\Unity.exe
 
 jobs:
   editmode:
@@ -44,6 +41,11 @@ jobs:
       - name: Run EditMode tests
         shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"   # 이 단계에서만 실행 정책 우회 (PC 설정은 그대로)
         run: |
+          # Unity 버전은 ProjectVersion.txt에서 읽음 (버전을 올려도 여기는 안 고쳐도 됨)
+          $ver = (Select-String -Path 'ProjectSettings/ProjectVersion.txt' -Pattern '^m_EditorVersion:\s*(\S+)').Matches[0].Groups[1].Value
+          $unityExe = "C:\Program Files\Unity\Hub\Editor\$ver\Editor\Unity.exe"
+          if (-not (Test-Path $unityExe)) { Write-Host "Unity $ver not installed: $unityExe"; exit 1 }
+
           $out = Join-Path $env:GITHUB_WORKSPACE 'TestResults'
           New-Item -ItemType Directory -Force $out | Out-Null
           $unityArgs = @('-batchmode', '-nographics',
@@ -51,7 +53,7 @@ jobs:
                     '-runTests', '-testPlatform', 'EditMode',
                     '-testResults', "`"$out\editmode.xml`"",
                     '-logFile', "`"$out\unity.log`"")
-          $p = Start-Process -FilePath $env:UNITY_EXE -ArgumentList $unityArgs -Wait -PassThru -NoNewWindow
+          $p = Start-Process -FilePath $unityExe -ArgumentList $unityArgs -Wait -PassThru -NoNewWindow
           Write-Host "Unity exit code: $($p.ExitCode)  (0 = all passed, 2 = some tests failed, other = run error)"
 
           # summary table on the Actions run page
