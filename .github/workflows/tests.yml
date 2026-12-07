@@ -22,7 +22,8 @@ jobs:
     timeout-minutes: 90
     steps:
       # 1) 코드 받기. clean: false → Library 폴더를 지우지 않아서 두 번째부터 임포트가 빠름
-      - uses: actions/checkout@v4
+      # 저장소 설정상 액션은 커밋 SHA로 고정해야 함 (태그를 쓰면 시작 실패)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           lfs: true
           clean: false
@@ -75,7 +76,7 @@ jobs:
           exit $p.ExitCode
 
       # 4) 결과 파일 올리기 (실패해도 올림)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         if: always()
         with:
           name: test-results
