@@ -7,7 +7,6 @@ public class Campfire : InteractableBase
 {
     [SerializeField] private ParticleSystem fireParticle;
     [SerializeField] private Light fireLight;
-    [SerializeField] private ScreenPointLight screenLight;
     [SerializeField] private AudioSource fireAudioSource;
     [SerializeField] private Sprite fuelIcon;
     [SerializeField] private int requiredFuelCount = 3;
@@ -19,12 +18,6 @@ public class Campfire : InteractableBase
     public ItemBase LighterItem => lighterItem;
 
     public event Action Changed;
-
-    protected override void Start()
-    {
-        base.Start();
-        if (screenLight != null) screenLight.enabled = false;
-    }
 
     public override string InteractMessage =>
         Prompt(IsBurning ? "요리하기" : "불피우기");
@@ -102,7 +95,6 @@ public class Campfire : InteractableBase
         IsBurning = true;
         if (fireParticle != null) fireParticle.Play();
         if (fireLight != null) fireLight.enabled = true;
-        if (screenLight != null) screenLight.enabled = true;
         if (fireAudioSource != null) fireAudioSource.Play();
         RefreshPrompt();
         StartCoroutine(BurnRoutine());
@@ -115,7 +107,6 @@ public class Campfire : InteractableBase
         IsBurning = false;
         if (fireParticle != null) fireParticle.Stop();
         if (fireLight != null) fireLight.enabled = false;
-        if (screenLight != null) screenLight.enabled = false;
         if (fireAudioSource != null) fireAudioSource.Stop();
         RefreshPrompt();
         Changed?.Invoke();

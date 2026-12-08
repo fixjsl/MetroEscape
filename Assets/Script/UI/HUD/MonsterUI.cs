@@ -18,9 +18,6 @@ public class MonsterUI : MonoBehaviour
     private bool ghostWaiting;
 
     private CanvasGroup _cg;          // UI 전체 알파 제어용
-    private float       _revealTimer  = 0f;
-    private bool        _wasInCone    = false;
-    private const float REVEAL_DURATION = 10f;
 
     public void Init(MonsterStateMachine target, Transform hpPoint)
     {
@@ -45,59 +42,18 @@ public class MonsterUI : MonoBehaviour
         OnHPChanged(monster.status.Hp);
     }
 
-    // MonsterFlashlightVisibility 와 동일한 콘 판정 — 몬스터 위치 기준
-    bool IsInFlashlightCone()
-    {
-        if (Shader.GetGlobalFloat("_FlashlightEnabled") < 0.5f) return false;
-
-        Camera cam = Camera.main;
-        if (cam == null) return false;
-
-        Vector3 vp3 = cam.WorldToViewportPoint(monster.transform.position);
-        if (vp3.z < 0f) return false;
-
-        Vector2 vp       = new(vp3.x, vp3.y);
-        Vector2 flashPos = Shader.GetGlobalVector("_FlashlightPos");
-        Vector2 flashDir = Shader.GetGlobalVector("_FlashlightDir");
-        float   range    = Shader.GetGlobalFloat("_FlashlightRange");
-        float   outer    = Shader.GetGlobalFloat("_FlashlightOuterAngle");
-
-        float   aspect   = (float)Screen.width / Screen.height;
-        Vector2 uvA      = new(vp.x * aspect, vp.y);
-        Vector2 originA  = new(flashPos.x * aspect, flashPos.y);
-        Vector2 fwd      = flashDir.normalized;
-        Vector2 delta    = uvA - originA;
-        float   along    = Vector2.Dot(delta, fwd);
-
-        if (along < 0f) return false;
-        if (delta.magnitude > range + 0.04f) return false;
-
-        float perp     = Mathf.Abs(Vector2.Dot(delta, new Vector2(-fwd.y, fwd.x)));
-        float pixelTan = perp / Mathf.Max(along, 1e-5f);
-        float outerTan = Mathf.Tan(outer * 0.5f * Mathf.Deg2Rad);
-
-        return pixelTan <= outerTan * 1.45f;
-    }
-
     void Update()
     {
         if (monster == null) return;
 
-        // 몬스터 본체와 동일한 기준으로 UI 알파 제어
+        // HP바는 전투 중에만, 처음 HP를 잃은 뒤부터 (몬스터는 회복이 없어서 Hp < Maxhp = 피해를 받음)
         if (_cg != null)
         {
-            bool inCone = IsInFlashlightCone();
-
-            if (inCone)
-                _revealTimer = 0f;
-            else if (_wasInCone)
-                _revealTimer = REVEAL_DURATION;
-            else
-                _revealTimer = Mathf.Max(0f, _revealTimer - Time.deltaTime);
-
-            _wasInCone = inCone;
-
-            float target = (inCone || _revealTimer > 0f) ? 1f : 0f;
+            var state = monster.ActiveState;
+            bool inCombat = state != null && !(state is MonsterStates.Idle || state is MonsterStates.Move
+                                               || state is MonsterStates.Return || state is MonsterStates.Die);
+            bool damaged = monster.status.Hp < monster.status.Maxhp;
+            float target = (inCombat && damaged) ? 1f : 0f;
             _cg.alpha = Mathf.MoveTowards(_cg.alpha, target, 8f * Time.deltaTime);
         }
 
@@ -145,8 +101,6 @@ public class MonsterUI : MonoBehaviour
     {
         gameObject.SetActive(true);
         _cg.alpha = 0f;
-        _revealTimer = 0f;
-        _wasInCone = false;
         OnHPChanged(monster.status.Maxhp);
     }
 

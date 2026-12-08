@@ -6860,50 +6860,6 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
---- !u!1 &500622040
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 500622042}
-  - component: {fileID: 500622041}
-  m_Layer: 0
-  m_Name: ScreenPointManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &500622041
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 500622040}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9d8e2ba386543b9469b03ff22a9d36a5, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ScreenPointLightManager
---- !u!4 &500622042
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 500622040}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 51.15452, y: 5.43698, z: 12.5}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &508804302
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11796,9 +11752,6 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1e7a4e260e7894f43a36425cbb806202, type: 3}
       insertIndex: -1
       addedObject: {fileID: 887457525}
-    - targetCorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1e7a4e260e7894f43a36425cbb806202, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2091358489}
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 1e7a4e260e7894f43a36425cbb806202, type: 3}
       insertIndex: -1
@@ -22928,13 +22881,11 @@ MonoBehaviour:
   promptText: {fileID: 1769987824}
   fireParticle: {fileID: 887457527}
   fireLight: {fileID: 0}
-  screenLight: {fileID: 2091358488}
+  screenLight: {fileID: 0}
   fireAudioSource: {fileID: 1314809663}
   fuelIcon: {fileID: 21300000, guid: 8123f0d6efd3f1d4aa986971367284a4, type: 3}
   requiredFuelCount: 3
   lighterItem: {fileID: 11400000, guid: 6f04f5973c170034fb78c373b45e98b5, type: 2}
-  rawMeat: {fileID: 11400000, guid: 281192a1f5a086c4194ef5e9f869feb9, type: 2}
-  cookedMeat: {fileID: 11400000, guid: 9ef8c612ed3d3d44ca04d01c5f77636a, type: 2}
 --- !u!82 &1314809663
 AudioSource:
   m_ObjectHideFlags: 0
@@ -23910,7 +23861,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1410777425}
   - component: {fileID: 1410777428}
-  - component: {fileID: 1410777427}
   - component: {fileID: 1410777426}
   m_Layer: 6
   m_Name: GameObject
@@ -23963,29 +23913,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!114 &1410777427
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1410777424}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f3a5c82e484a16f4a9ad8eebba9503ce, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Flashlight
-  outerAngle: 80
-  innerAngle: 0
-  range: 20
-  intensity: 0.05
-  tiltDown: 0
-  nearRange: 1.8
-  lightColor: {r: 1, g: 0.95, b: 0.8, a: 1}
-  floorOffsetY: -25
-  ceilingOffsetY: 30
-  surfaceBlur: 0.01
-  spotLight: {fileID: 1410777428}
 --- !u!108 &1410777428
 Light:
   m_ObjectHideFlags: 0
@@ -34364,53 +34291,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2090740485}
   m_CullTransparentMesh: 1
---- !u!1 &2091358487
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2091358489}
-  - component: {fileID: 2091358488}
-  m_Layer: 0
-  m_Name: Light
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2091358488
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2091358487}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e9d4a89c03ab6cd4dacd55d766ab8c18, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::ScreenPointLight
-  range: 0.2
-  intensity: 1
-  color: {r: 1, g: 0.34769705, b: 0.17924517, a: 1}
---- !u!4 &2091358489
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2091358487}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1314809660}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2093327930
 GameObject:
   m_ObjectHideFlags: 0
@@ -37364,7 +37244,6 @@ SceneRoots:
   - {fileID: 1576662831}
   - {fileID: 585667640}
   - {fileID: 2130096871}
-  - {fileID: 500622042}
   - {fileID: 2098375815013656662}
   - {fileID: 783916756}
   - {fileID: 1448323799}

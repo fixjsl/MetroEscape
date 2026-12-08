@@ -29,8 +29,11 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
             var target = owner.Targetplayer;
 
             // 빛·소리로만 게이지가 오름 (가까울수록 많이). 몸이 닿으면 100은 MonsterStateMachine.OnCollisionEnter
-            float awareness = CalculateSoundAwareness(target) + CalculateLightAwareness(target);
-            status.detection_gauge += awareness * status.detectionSpeed * 0.1f;
+            // 벽 확인과 거리는 한 번만 구해서 둘이 같이 씀
+            bool blocked = Physics.Linecast(owner.transform.position, target.transform.position, owner.ObstacleMask);
+            float dist = Mathf.Max(Vector3.Distance(owner.transform.position, target.transform.position), 1f);
+            float awareness = CalculateSoundAwareness(target, blocked, dist) + CalculateLightAwareness(target, blocked, dist);
+            status.detection_gauge += awareness * status.detectionSpeed * interval;
 
             if (awareness <= 0)
                 DecayDetectionGauge();
@@ -68,27 +71,31 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
     // 탐지 게이지를 진정도만큼 감소시킨다. 하한은 0. (MonsterStateMachine에서 옮김)
     void DecayDetectionGauge()
     {
-        owner.status.detection_gauge = Mathf.Max(0f, owner.status.detection_gauge - owner.status.recovery * 0.1f);
+        owner.status.detection_gauge = Mathf.Max(0f, owner.status.detection_gauge - owner.status.recovery * interval);
     }
 
-    float CalculateSoundAwareness(PlayerStateMachine player)
+    float CalculateSoundAwareness(PlayerStateMachine player, bool blocked, float dist)
     {
-        float dist = Vector3.Distance(owner.transform.position, player.transform.position);
         float noise = player.status.currentnoise;
-
-        if (Physics.Linecast(owner.transform.position, player.transform.position, owner.ObstacleMask))
-        {
-            noise *= 0.2f;
-        }
-
-        return noise / Mathf.Max(dist, 1f);
+        if (blocked) noise *= 0.2f;   // 벽 너머 소리는 약하게
+        return noise / dist;
     }
-    float CalculateLightAwareness(PlayerStateMachine player)
-    {
-        if (Physics.Linecast(owner.transform.position, player.transform.position, owner.ObstacleMask))
-            return 0f;
 
-        float dist = Vector3.Distance(owner.transform.position, player.transform.position);
-        return player.status.currentbrighten / Mathf.Max(dist, 1f);
+    // 플레이어가 이 적을 비추고 있을 때만 (손전등 범위 안 + 사이에 벽 없음)
+    float CalculateLightAwareness(PlayerStateMachine player, bool blocked, float dist)
+    {
+        if (blocked || !IsInFlashlightCone(player.equip.CurrentLight, owner.Rb.worldCenterOfMass)) return 0f;
+        return player.status.currentbrighten / dist;
+    }
+
+    // 손전등(Spot Light)이 이 위치를 비추는지: 켜져 있고, 사거리 안이고, 콘 각도 안 (벽은 호출하는 쪽에서 Linecast)
+    static bool IsInFlashlightCone(Light light, Vector3 worldPos)
+    {
+        if (light == null || !light.enabled || light.type != LightType.Spot) return false;
+
+        Vector3 toTarget = worldPos - light.transform.position;
+        if (toTarget.sqrMagnitude > light.range * light.range) return false;
+
+        return Vector3.Angle(light.transform.forward, toTarget) <= light.spotAngle * 0.5f;
     }
 }

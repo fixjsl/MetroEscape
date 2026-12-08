@@ -40,7 +40,6 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
 
     public Transform weaponSlot;
     [SerializeField] private AttackHitbox attackHitbox;
-    [SerializeField] private Flashlight flashlight;
 
     [Header("SFX")]
     [SerializeField] public AudioClip footstepWalk;
@@ -123,7 +122,6 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
     }
     void Update()
     {
-        if (flashlight != null) flashlight.UpdateShaderGlobals();
         input.Tick();
         effects.Tick(Time.deltaTime);
         CheckStateChange();

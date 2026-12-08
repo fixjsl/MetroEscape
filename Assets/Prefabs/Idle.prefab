@@ -10,7 +10,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2646819105618126326}
   - component: {fileID: 1377024773316063135}
-  - component: {fileID: 3689003463672037599}
   - component: {fileID: 1247543020859914790}
   m_Layer: 6
   m_Name: Light
@@ -99,29 +98,6 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!114 &3689003463672037599
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 521690897841846392}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f3a5c82e484a16f4a9ad8eebba9503ce, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Flashlight
-  outerAngle: 50
-  innerAngle: 10
-  range: 100
-  intensity: 2
-  tiltDown: 30
-  nearRange: 1.8
-  lightColor: {r: 1, g: 0.95, b: 0.8, a: 1}
-  floorOffsetY: -1
-  ceilingOffsetY: 3
-  surfaceBlur: 0.03
-  spotLight: {fileID: 1377024773316063135}
 --- !u!114 &1247543020859914790
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -947,7 +923,6 @@ MonoBehaviour:
     overweightSpeedRatio: 0.7
   weaponSlot: {fileID: 3294861063253619175}
   attackHitbox: {fileID: 691597902775006012}
-  flashlight: {fileID: 0}
   footstepWalk: {fileID: 0}
   footstepSprint: {fileID: 0}
   dodgeSound: {fileID: 0}

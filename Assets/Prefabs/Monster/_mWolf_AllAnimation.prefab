@@ -2159,9 +2159,6 @@ PrefabInstance:
       addedObject: {fileID: 696338981353491152}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7422683690677201704}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 4477059489608554451}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
       insertIndex: -1
@@ -2259,25 +2256,9 @@ MonoBehaviour:
   itemPickupPrefab: {fileID: 0}
   corpse: {fileID: 4477059489608554451}
   spawnpoint: {fileID: 0}
-  monsterUIPrefab: {fileID: 6762878744632319702, guid: df499373c10683647897c610d7be268b, type: 3}
-  hpUIPoint: {fileID: 5249418745695858743}
-  detectionUIPoint: {fileID: 6559890950210638439}
   hitAnimLength: 0.5
   stunAnimLength: 1
   attackCollider: {fileID: 3317776381566185302}
---- !u!114 &7422683690677201704
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4988243617428578412}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3aedf78d9f6d00841a3777ece58cab51, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MonsterFlashlightVisibility
-  fadeSpeed: 5
 --- !u!114 &4477059489608554451
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2315,7 +2296,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MonsterUIBinder
   monsterUIPrefab: {fileID: 6762878744632319702, guid: df499373c10683647897c610d7be268b, type: 3}
   hpUIPoint: {fileID: 5249418745695858743}
-  detectionUIPoint: {fileID: 6559890950210638439}
 --- !u!114 &4001678746317169816
 MonoBehaviour:
   m_ObjectHideFlags: 0

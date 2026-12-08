@@ -2422,7 +2422,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: eb14cf39a98f39d4c926bd46189f4c3c, type: 3}
   - {fileID: 21300000, guid: f4e5a4a2a45cc8a4bb6ba9df23940129, type: 3}
   - {fileID: 21300000, guid: caf6af234dc540f449ebab440df5d548, type: 3}
-  weaponCardContainer: {fileID: 0}
+  startWeaponPrefab: {fileID: 0}
 --- !u!1 &2583056185762162383
 GameObject:
   m_ObjectHideFlags: 0
@@ -5011,7 +5011,6 @@ GameObject:
   m_Component:
   - component: {fileID: 3435294968411606383}
   - component: {fileID: 5550702435491028040}
-  - component: {fileID: 199798847473603068}
   - component: {fileID: 5711844572205542684}
   m_Layer: 6
   m_Name: GameObject
@@ -5100,29 +5099,6 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!114 &199798847473603068
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4564974555979096540}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f3a5c82e484a16f4a9ad8eebba9503ce, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Flashlight
-  outerAngle: 80
-  innerAngle: 0
-  range: 20
-  intensity: 0.05
-  tiltDown: 0
-  nearRange: 1.8
-  lightColor: {r: 1, g: 0.95, b: 0.8, a: 1}
-  floorOffsetY: -25
-  ceilingOffsetY: 30
-  surfaceBlur: 0.01
-  spotLight: {fileID: 5550702435491028040}
 --- !u!114 &5711844572205542684
 MonoBehaviour:
   m_ObjectHideFlags: 0

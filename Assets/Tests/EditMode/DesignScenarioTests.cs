@@ -342,3 +342,98 @@ public class KeyBindingTests
         Assert.IsNull(actions.FindAction("PlayerAction/Reload"));
     }
 }
+
+// 감지는 비출 때만 (2026-12-08 결정): 손전등(Spot Light) 범위 판정과 HP바 규칙
+public class FlashlightSenseTests
+{
+    static readonly System.Reflection.MethodInfo Cone =
+        typeof(MonsterDetection).GetMethod("IsInFlashlightCone",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+
+    GameObject lightGo;
+    Light spot;
+
+    [SetUp]
+    public void Setup()
+    {
+        // 원점에서 +x를 비추는 손전등: 사거리 10, 콘 60도
+        lightGo = new GameObject("TestFlashlight");
+        lightGo.transform.rotation = Quaternion.LookRotation(Vector3.right);
+        spot = lightGo.AddComponent<Light>();
+        spot.type = LightType.Spot;
+        spot.range = 10f;
+        spot.spotAngle = 60f;
+    }
+
+    [TearDown]
+    public void Teardown() => UnityEngine.Object.DestroyImmediate(lightGo);
+
+    bool InCone(Vector3 p) => (bool)Cone.Invoke(null, new object[] { spot, p });
+
+    [Test]
+    public void 감지_판정은_MonsterDetection에_있음()
+    {
+        Assert.IsNotNull(Cone, "MonsterDetection.IsInFlashlightCone(Light, Vector3) 없음");
+    }
+
+    [Test]
+    public void 감지_비추는_쪽의_적은_범위_안()
+    {
+        Assert.IsTrue(InCone(new Vector3(5, 1, 0)));
+    }
+
+    [Test]
+    public void 감지_콘_바깥이나_뒤쪽은_범위_밖()
+    {
+        Assert.IsFalse(InCone(new Vector3(-5, 0, 0)), "뒤쪽");
+        Assert.IsFalse(InCone(new Vector3(1, 3, 0)), "콘 각도 밖");
+    }
+
+    [Test]
+    public void 감지_사거리_밖은_범위_밖()
+    {
+        Assert.IsFalse(InCone(new Vector3(11, 0, 0)));
+    }
+
+    [Test]
+    public void 감지_손전등이_꺼지면_범위_밖()
+    {
+        spot.enabled = false;
+        Assert.IsFalse(InCone(new Vector3(5, 0, 0)));
+    }
+
+    [Test]
+    public void 감지_손전등이_없으면_범위_밖()
+    {
+        Assert.IsFalse((bool)Cone.Invoke(null, new object[] { null, new Vector3(5, 0, 0) }));
+    }
+
+    static Type FindType(string name) =>
+        AppDomain.CurrentDomain.GetAssemblies()
+            .Select(a => a.GetType(name, false)).FirstOrDefault(t => t != null);
+
+    [Test]
+    public void HP바_비추기_10초_규칙_없음()
+    {
+        // MonsterUI는 UI 어셈블리라 테스트에서 참조하지 않고 이름으로 찾음
+        var ui = FindType("MonsterUI");
+        Assert.IsNotNull(ui, "MonsterUI 없음");
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static;
+        Assert.IsNull(ui.GetMethod("IsInFlashlightCone", flags));
+        Assert.IsNull(ui.GetField("_revealTimer", flags));
+        Assert.IsNull(ui.GetField("REVEAL_DURATION", flags));
+    }
+
+    [Test]
+    public void 화면_손전등_셰이더_방식_없음([Values("Flashlight", "MonsterFlashlightVisibility", "FlashlightRendererFeature", "ScreenPointLight", "ScreenPointLightManager")] string type)
+    {
+        Assert.IsNull(FindType(type), type + "가 남아 있음");
+    }
+
+    [Test]
+    public void 화면_손전등_셰이더_파일_없음()
+    {
+        foreach (var name in new[] { "FlashlightPass", "FlashlightRevealSprite", "FlashlightFogDust" })
+            Assert.IsEmpty(AssetDatabase.FindAssets(name + " t:Shader"), name + " 셰이더가 남아 있음");
+    }
+}

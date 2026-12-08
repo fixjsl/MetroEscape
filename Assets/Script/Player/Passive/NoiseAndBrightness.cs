@@ -3,7 +3,7 @@ using PlayerStates;
 
 public class NoiseAndBrightness : CharacterSystem<PlayerStateMachine>
 {
-    // Flashlight가 나중에 EquipLight로 바꿔도 따라가도록 equip에서 바로 읽음
+    // 손전등 Light가 EquipLight로 바뀌어도 따라가도록 equip에서 바로 읽음
     public Light light => owner.equip.CurrentLight;
 
     [Header("소음 수치")]
