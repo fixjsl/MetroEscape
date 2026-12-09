@@ -403,6 +403,13 @@ public class FlashlightSenseTests
     }
 
     [Test]
+    public void 감지_손전등_오브젝트가_꺼지면_범위_밖()
+    {
+        lightGo.SetActive(false);
+        Assert.IsFalse(InCone(new Vector3(5, 0, 0)));
+    }
+
+    [Test]
     public void 감지_손전등이_없으면_범위_밖()
     {
         Assert.IsFalse((bool)Cone.Invoke(null, new object[] { null, new Vector3(5, 0, 0) }));
@@ -435,5 +442,297 @@ public class FlashlightSenseTests
     {
         foreach (var name in new[] { "FlashlightPass", "FlashlightRevealSprite", "FlashlightFogDust" })
             Assert.IsEmpty(AssetDatabase.FindAssets(name + " t:Shader"), name + " 셰이더가 남아 있음");
+    }
+}
+
+// 손전등 감지 진행도와 윤곽선 (2026-12-08 결정: 비추는 동안 2~3초에 걸쳐 차고, 다 차기 전에 빠지면 0)
+public class SenseMeterTests
+{
+    const float Tick = 0.1f;          // MonsterDetection 간격
+    const float SenseTime = 2.45f;    // 틱 경계를 피한 값 (0.1을 더할 때 부동소수 오차로 흔들리지 않게)
+    const float Keep = 9.95f;         // 감지된 뒤 안 비춰도 유지되는 시간 (10초, 틱 경계를 피한 값)
+
+    static SenseMeter LitFor(int ticks)
+    {
+        var s = new SenseMeter();
+        for (int i = 0; i < ticks; i++) s.Tick(true, Tick, SenseTime, Keep);
+        return s;
+    }
+
+    [Test]
+    public void 감지_계속_비추면_senseTime에_완료()
+    {
+        Assert.IsFalse(LitFor(24).IsSensed, "2.4초에 이미 감지됨");
+        Assert.IsTrue(LitFor(25).IsSensed, "2.5초에도 감지 안 됨");
+    }
+
+    [Test]
+    public void 감지_진행도는_비춘_시간에_비례()
+    {
+        Assert.AreEqual(1.2f / SenseTime, LitFor(12).Progress, 1e-4f);
+    }
+
+    [Test]
+    public void 감지_다_차기_전에_빛이_빠지면_0()
+    {
+        var s = LitFor(20);
+        s.Tick(false, Tick, SenseTime, Keep);
+        Assert.AreEqual(0f, s.Progress);
+    }
+
+    [Test]
+    public void 감지_완료_뒤에는_빛이_빠져도_유지()
+    {
+        var s = LitFor(30);
+        s.Tick(false, Tick, SenseTime, Keep);
+        Assert.IsTrue(s.IsSensed);
+    }
+
+    [Test]
+    public void 감지_완료_뒤_10초_안_비추면_풀림()
+    {
+        var s = LitFor(30);
+        for (int i = 0; i < 99; i++) s.Tick(false, Tick, SenseTime, Keep);
+        Assert.IsTrue(s.IsSensed, "9.9초에 이미 풀림");
+        s.Tick(false, Tick, SenseTime, Keep);
+        Assert.IsFalse(s.IsSensed, "10초가 지나도 안 풀림");
+        Assert.AreEqual(0f, s.Progress);
+    }
+
+    [Test]
+    public void 감지_완료_뒤_다시_비추면_10초가_처음부터()
+    {
+        var s = LitFor(30);
+        for (int i = 0; i < 90; i++) s.Tick(false, Tick, SenseTime, Keep);
+        s.Tick(true, Tick, SenseTime, Keep);
+        for (int i = 0; i < 90; i++) s.Tick(false, Tick, SenseTime, Keep);
+        Assert.IsTrue(s.IsSensed);
+    }
+
+    [Test]
+    public void 감지_몬스터_데이터에_senseKeepTime이_들어_있음()
+    {
+        foreach (var g in AssetDatabase.FindAssets("t:MonsterStatus"))
+        {
+            var st = AssetDatabase.LoadAssetAtPath<MonsterStatus>(AssetDatabase.GUIDToAssetPath(g));
+            Assert.Greater(st.senseKeepTime, 0f, st.name + "의 senseKeepTime이 0");
+        }
+    }
+
+    // 감지된 동안 몸 발광 (MonsterReveal)
+    [Test]
+    public void 감지_일반_몬스터_프리팹에_발광_연결됨()
+    {
+        foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Monster" }))
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g));
+            var m = go.GetComponent<MonsterStateMachine>();
+            if (m == null || m is BossStateMachine) continue;
+            var rv = go.GetComponent<MonsterReveal>();
+            Assert.IsNotNull(rv, go.name + "에 MonsterReveal 없음");
+            var body = new SerializedObject(rv).FindProperty("bodyRenderer").objectReferenceValue as Renderer;
+            Assert.IsNotNull(body, go.name + ": 몸 렌더러 비어 있음");
+            foreach (var mat in body.sharedMaterials)
+                Assert.IsTrue(mat.IsKeywordEnabled("_EMISSION"), go.name + ": 몸 머티리얼 " + mat.name + "의 Emission이 꺼져 있음");
+        }
+    }
+
+    [Test]
+    public void 감지_리스폰하면_초기화()
+    {
+        var s = LitFor(30);
+        s.Reset();
+        Assert.IsFalse(s.IsSensed);
+        Assert.AreEqual(0f, s.Progress);
+    }
+
+    [Test]
+    public void 감지_senseTime이_0이어도_오류_없음()
+    {
+        var s = new SenseMeter();
+        s.Tick(true, Tick, 0f, Keep);
+        Assert.IsTrue(s.IsSensed);
+    }
+
+    [Test]
+    public void 감지_몬스터_데이터에_senseTime이_들어_있음()
+    {
+        foreach (var g in AssetDatabase.FindAssets("t:MonsterStatus"))
+        {
+            var st = AssetDatabase.LoadAssetAtPath<MonsterStatus>(AssetDatabase.GUIDToAssetPath(g));
+            Assert.Greater(st.senseTime, 0f, st.name + "의 senseTime이 0");
+        }
+    }
+
+    [Test]
+    public void 윤곽선_셰이더와_머티리얼_있음()
+    {
+        Assert.IsNotNull(Shader.Find("MetroEscape/MonsterOutline"), "MonsterOutline 셰이더 없음");
+        var mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/MonsterOutline.mat");
+        Assert.IsNotNull(mat, "MonsterOutline.mat 없음");
+        Assert.AreEqual("MetroEscape/MonsterOutline", mat.shader.name);
+    }
+
+    // 몸 머티리얼이 깊이를 안 쓰는(Transparent) 경우에도 몸이 윤곽선을 덮도록, 윤곽선은 몸보다 먼저 그려야 함
+    [Test]
+    public void 윤곽선은_몬스터_몸보다_먼저_그림()
+    {
+        var mat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/MonsterOutline.mat");
+        foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Monster" }))
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g));
+            var outline = go.GetComponent<MonsterOutline>();
+            if (outline == null) continue;
+            var body = new SerializedObject(outline).FindProperty("bodyRenderer").objectReferenceValue as Renderer;
+            foreach (var m in body.sharedMaterials)
+                if (m.renderQueue > 2500)   // 불투명 몸은 깊이를 남기므로 순서 상관없음
+                    Assert.Less(mat.renderQueue, m.renderQueue, go.name + ": 윤곽선이 몸(" + m.name + ")보다 늦게 그려짐");
+        }
+    }
+
+    // 감지를 쓰는 몬스터(보스 제외)는 윤곽선이 연결돼 있어야 함
+    [Test]
+    public void 윤곽선_일반_몬스터_프리팹에_연결됨()
+    {
+        int checkedCount = 0;
+        foreach (var g in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets/Prefabs/Monster" }))
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(g));
+            var m = go.GetComponent<MonsterStateMachine>();
+            if (m == null || m is BossStateMachine) continue;
+            checkedCount++;
+
+            var outline = go.GetComponent<MonsterOutline>();
+            Assert.IsNotNull(outline, go.name + "에 MonsterOutline 없음");
+            var so = new SerializedObject(outline);
+            Assert.IsNotNull(so.FindProperty("outlineMaterial").objectReferenceValue, go.name + ": 윤곽선 머티리얼 비어 있음");
+            var body = so.FindProperty("bodyRenderer").objectReferenceValue as Renderer;
+            Assert.IsNotNull(body, go.name + ": 몸 렌더러 비어 있음");
+            Assert.IsInstanceOf<SkinnedMeshRenderer>(body, go.name + ": 몸 렌더러가 스킨드 메시가 아님");
+        }
+        Assert.Greater(checkedCount, 0, "확인한 몬스터 프리팹이 없음");
+    }
+}
+
+// 손전등 켜기·끄기 (2026-12-09: Point Light만 켜고 끄던 것을 헤드램프 Spot Light + 원뿔 + Point Light 함께로)
+public class LightToggleTests
+{
+    GameObject root;
+    Light spot;
+    GameObject cone, point;
+    PlayerEquipment equip;
+
+    [SetUp]
+    public void Setup()
+    {
+        root = new GameObject("TestPlayer");
+        spot = new GameObject("Spot").AddComponent<Light>();
+        spot.type = LightType.Spot;
+        spot.transform.SetParent(root.transform);
+        cone = new GameObject("Cone");
+        cone.transform.SetParent(root.transform);
+        point = new GameObject("Point");
+        point.transform.SetParent(root.transform);
+        equip = new PlayerEquipment(null, null, null);
+        equip.EquipLight(spot, cone, point);
+    }
+
+    [TearDown]
+    public void Teardown() => UnityEngine.Object.DestroyImmediate(root);
+
+    [Test]
+    public void 손전등_끄면_Spot_원뿔_Point_모두_꺼짐()
+    {
+        equip.ToggleLight();
+        Assert.IsFalse(equip.IsLightOn);
+        Assert.IsFalse(spot.enabled, "Spot Light");
+        Assert.IsFalse(cone.activeSelf, "원뿔");
+        Assert.IsFalse(point.activeSelf, "Point Light");
+    }
+
+    [Test]
+    public void 손전등_다시_켜면_모두_켜짐()
+    {
+        equip.ToggleLight();
+        equip.ToggleLight();
+        Assert.IsTrue(equip.IsLightOn);
+        Assert.IsTrue(spot.enabled);
+        Assert.IsTrue(cone.activeSelf);
+        Assert.IsTrue(point.activeSelf);
+    }
+
+    [Test]
+    public void 손전등_감지는_Spot_Light를_읽음()
+    {
+        Assert.AreSame(spot, equip.CurrentLight);
+    }
+
+    [Test]
+    public void 손전등_함께_끌_것이_없어도_오류_없음()
+    {
+        var e = new PlayerEquipment(null, null, null);
+        e.EquipLight(spot);
+        Assert.DoesNotThrow(() => e.ToggleLight());
+        Assert.IsFalse(spot.enabled);
+    }
+}
+
+public class ExecutionFacingTests
+{
+    static readonly Vector3 Right = Vector3.right, Left = Vector3.left;
+
+    [Test] public void 처형_오른쪽_볼때_오른쪽_적은_대상() => Assert.IsTrue(PlayerStateMachine.IsInFront(Vector3.zero, Right, new Vector3(10, 0, 0)));
+    [Test] public void 처형_오른쪽_볼때_등뒤_적은_제외() => Assert.IsFalse(PlayerStateMachine.IsInFront(Vector3.zero, Right, new Vector3(-10, 0, 0)));
+    [Test] public void 처형_왼쪽_볼때_왼쪽_적은_대상() => Assert.IsTrue(PlayerStateMachine.IsInFront(Vector3.zero, Left, new Vector3(-10, 0, 0)));
+    [Test] public void 처형_왼쪽_볼때_등뒤_적은_제외() => Assert.IsFalse(PlayerStateMachine.IsInFront(Vector3.zero, Left, new Vector3(10, 0, 0)));
+    [Test] public void 처형_높이_깊이는_무시() => Assert.IsTrue(PlayerStateMachine.IsInFront(Vector3.zero, Right, new Vector3(5, 20, -8)));
+}
+
+public class PlayerOutlineTests
+{
+    [Test]
+    public void 플레이어_프리팹에_윤곽선_연결됨()
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Idle.prefab");
+        var po = go.GetComponent<PlayerOutline>();
+        Assert.IsNotNull(po, "Idle 프리팹에 PlayerOutline 없음");
+        var so = new SerializedObject(po);
+        var mat = so.FindProperty("outlineMaterial").objectReferenceValue as Material;
+        Assert.IsNotNull(mat, "윤곽선 머티리얼 비어 있음");
+        Assert.IsNotNull(so.FindProperty("bodyRenderer").objectReferenceValue, "몸 렌더러 비어 있음");
+        Assert.Greater(mat.GetFloat("_FillHeight"), 1000f, "플레이어 윤곽선은 처음부터 다 차 있어야 함");
+        Assert.Greater(mat.GetColor("_OutlineColor").a, 0f, "윤곽선 색이 투명");
+    }
+}
+
+public class SensedPassThroughTests
+{
+    [Test]
+    public void 감지된_적_몸과_플레이어_몸_충돌_끄고_켬()
+    {
+        var a = new GameObject("monster").AddComponent<BoxCollider>();
+        var b = new GameObject("player").AddComponent<BoxCollider>();
+        try
+        {
+            MonsterStateMachine.IgnoreBodies(a, new Collider[] { b }, true);
+            Assert.IsTrue(Physics.GetIgnoreCollision(a, b), "충돌이 안 꺼짐");
+            MonsterStateMachine.IgnoreBodies(a, new Collider[] { b }, false);
+            Assert.IsFalse(Physics.GetIgnoreCollision(a, b), "충돌이 다시 안 켜짐");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(a.gameObject); UnityEngine.Object.DestroyImmediate(b.gameObject); }
+    }
+
+    [Test]
+    public void 감지된_적이라도_트리거_판정은_그대로()
+    {
+        var a = new GameObject("monster").AddComponent<BoxCollider>();
+        var t = new GameObject("hitbox").AddComponent<BoxCollider>();
+        t.isTrigger = true;
+        try
+        {
+            MonsterStateMachine.IgnoreBodies(a, new Collider[] { t, null }, true);
+            Assert.IsFalse(Physics.GetIgnoreCollision(a, t), "공격 판정(트리거)까지 꺼짐");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(a.gameObject); UnityEngine.Object.DestroyImmediate(t.gameObject); }
     }
 }

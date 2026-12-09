@@ -19,8 +19,10 @@ public class MonsterStateMachine : MonoBehaviour
     public Rigidbody Rb { get; private set; }
     public Animator animator { get; private set; }
     private Collider _col;
+    private bool _playerPassing;                   // 지금 플레이어 몸과 충돌을 끈 상태인지
     public MonsterStatus status;
     public const float MaxDetectionGauge = 100f;   // 감지 게이지 최대(= 발견)
+    public SenseMeter Sense { get; } = new();      // 손전등 감지 진행도 (MonsterDetection이 올리고 MonsterOutline·기습이 읽음)
     public int[] AttackHashes => status.AttackHashes;
     [SerializeField] private LootTable lootTable;
     [SerializeField] private ItemPickup itemPickupPrefab;
@@ -103,6 +105,27 @@ public class MonsterStateMachine : MonoBehaviour
     {
         if (!IsFrozen) ActiveState?.LogicUpdate();
         detection?.Tick();   // 예전 코루틴처럼 Freeze 중에도 돎
+        UpdatePlayerPassThrough();
+    }
+
+    // 손전등으로 감지해 둔(기습 가능한) 적은 플레이어 몸과 부딪히지 않음.
+    // 부딪히면 OnCollisionEnter가 발각(전투)으로 넘겨서 기습할 수 없었음.
+    // 레이어를 바꾸면 Stun 레이어 교체·처형 OverlapSphere 마스크와 엉키므로, 이 몸과 플레이어 몸 한 쌍만 충돌을 끔
+    void UpdatePlayerPassThrough()
+    {
+        bool pass = Sense.IsSensed && CanBeExecuted() && !(ActiveState is Die);
+        if (pass == _playerPassing) return;
+        var player = PlayerStateMachine.Instance;
+        if (player == null || _col == null) return;
+        IgnoreBodies(_col, player.GetComponents<Collider>(), pass);
+        _playerPassing = pass;
+    }
+
+    // body와 others 중 트리거가 아닌 콜라이더끼리 충돌을 끄거나 켬 (트리거=공격 판정은 그대로)
+    public static void IgnoreBodies(Collider body, Collider[] others, bool ignore)
+    {
+        foreach (var c in others)
+            if (c != null && !c.isTrigger) Physics.IgnoreCollision(body, c, ignore);
     }
     protected virtual void FixedUpdate()
     {
@@ -210,11 +233,17 @@ public class MonsterStateMachine : MonoBehaviour
 
         status.Hp = status.Maxhp;
         status.detection_gauge = 0f;
+        Sense.Reset();
         IsReturningFromAttack = false;
         Targetplayer = null;
 
+        // Transform도 같이 옮김: 방금 Instantiate·SetParent로 Transform이 바뀐 프레임에 Rb.position만 바꾸면
+        // 다음 물리 단계에서 Transform 값(풀에서 나온 자리 = 원점)으로 되돌아감
         if (spawnpoint != null)
+        {
+            transform.position = spawnpoint.position;
             Rb.position = spawnpoint.position;
+        }
         Rb.linearVelocity = Vector3.zero;
 
         ChangeState<MonsterStates.Idle>();

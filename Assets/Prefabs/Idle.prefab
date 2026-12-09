@@ -834,7 +834,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0137f6694280fb24687f032ac1712512, type: 3}
       insertIndex: -1
       addedObject: {fileID: 2083305000611646828}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 0137f6694280fb24687f032ac1712512, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5562197369929806835}
   m_SourcePrefab: {fileID: 100100000, guid: 0137f6694280fb24687f032ac1712512, type: 3}
+--- !u!137 &3041194120875893511 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 8111781155169087978, guid: 0137f6694280fb24687f032ac1712512, type: 3}
+  m_PrefabInstance: {fileID: 6532093075456512749}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &3294861063253619175 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -639763325267172598, guid: 0137f6694280fb24687f032ac1712512, type: 3}
@@ -923,6 +931,8 @@ MonoBehaviour:
     overweightSpeedRatio: 0.7
   weaponSlot: {fileID: 3294861063253619175}
   attackHitbox: {fileID: 691597902775006012}
+  headlamp: {fileID: 0}
+  headlampParts: []
   footstepWalk: {fileID: 0}
   footstepSprint: {fileID: 0}
   dodgeSound: {fileID: 0}
@@ -966,6 +976,20 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.4381141, y: 1.6575061, z: 0.5893457}
   m_Center: {x: -0.009262147, y: 0.82628393, z: 0.022158526}
+--- !u!114 &5562197369929806835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6226158155371573180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc9c1d1434d6b91479e32525b28408ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MetroEscape.Game::PlayerOutline
+  outlineMaterial: {fileID: 2100000, guid: 34e6d11ffebd80a44ad11743ed07877b, type: 2}
+  bodyRenderer: {fileID: 3041194120875893511}
 --- !u!4 &6713760344430523654 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0137f6694280fb24687f032ac1712512, type: 3}

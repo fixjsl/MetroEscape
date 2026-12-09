@@ -41,6 +41,10 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
     public Transform weaponSlot;
     [SerializeField] private AttackHitbox attackHitbox;
 
+    [Header("Light")]
+    [SerializeField] private Light headlamp;                 // 손전등 Spot Light. 비우면 자식 중 켜져 있는 첫 Spot Light
+    [SerializeField] private GameObject[] headlampParts;     // 손전등과 같이 켜고 끄는 것 (빛 원뿔, 주변 Point Light)
+
     [Header("SFX")]
     [SerializeField] public AudioClip footstepWalk;
     [SerializeField] public AudioClip footstepSprint;
@@ -101,7 +105,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         combat = new(attackHitbox);
         interact = new PlayerInteract(this.transform);
         equip = new(animator, weaponSlot, attackHitbox);
-        equip.EquipLight(GetComponentInChildren<Light>());
+        equip.EquipLight(headlamp != null ? headlamp : FindHeadlamp(), headlampParts);
 
         status.Init();   // 스탯 초기화
 
@@ -111,6 +115,14 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         InputBindings.Init(input.Actions);
     }
     // 시스템 시작은 Start에서 (GameManager 등 다른 오브젝트의 Awake가 끝난 뒤)
+    // headlamp를 안 넣었을 때: 자식 중 켜져 있는 Spot Light (꺼진 옛 라이트·Point Light는 건너뜀)
+    Light FindHeadlamp()
+    {
+        foreach (var l in GetComponentsInChildren<Light>())
+            if (l.type == LightType.Spot) return l;
+        return null;
+    }
+
     void Start()
     {
         foreach (var s in Passive) s.Start();
@@ -211,6 +223,10 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         return false;
     }
 
+    // 처형 대상은 플레이어가 바라보는 쪽(x축 앞)에 있어야 함. 횡스크롤이라 x만 봄
+    public static bool IsInFront(Vector3 origin, Vector3 forward, Vector3 point)
+        => (point.x - origin.x) * forward.x > 0f;
+
     public void BufferState()
     {
         var buffered = input.Buffer;   // ChangeState가 버퍼를 비우므로 미리 저장
@@ -226,20 +242,23 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
                     // 스턴 처형 (기존)
                     Collider[] stunHits = Physics.OverlapSphere(transform.position,
                         executionRange, 1 << LayerCache.Stun);
-                    if (stunHits.Length > 0)
+                    foreach (var col in stunHits)
                     {
-                        execTarget = stunHits[0].GetComponentInParent<MonsterStateMachine>();
+                        if (!IsInFront(transform.position, transform.forward, col.bounds.center)) continue;
+                        execTarget = col.GetComponentInParent<MonsterStateMachine>();
+                        if (execTarget != null) break;
                     }
 
-                    // 기습: 광원 Off + 발각 전 적
+                    // 기습: 광원 Off + 발각 전 + 손전등으로 감지해 둔 적
                     if (execTarget == null && !equip.IsLightOn)
                     {
                         Collider[] monsterHits = Physics.OverlapSphere(transform.position,
                             executionRange, 1 << LayerCache.Monster);
                         foreach (var col in monsterHits)
                         {
+                            if (!IsInFront(transform.position, transform.forward, col.bounds.center)) continue;
                             var m = col.GetComponentInParent<MonsterStateMachine>();
-                            if (m != null && m.CanBeExecuted()) { execTarget = m; break; }
+                            if (m != null && m.CanBeExecuted() && m.Sense.IsSensed) { execTarget = m; break; }
                         }
                     }
 
@@ -308,10 +327,13 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
     {
         var weapon = equip?.CurrentWeapon;
         if (weapon == null) return;
+        // 처형: 앞쪽 반원만 유효 (선은 바라보는 방향)
         Gizmos.color = Color.green;
         Gizmos.DrawWireSphere(transform.position, weapon.status.executionRange);
+        Gizmos.DrawLine(transform.position, transform.position + new Vector3(Mathf.Sign(transform.forward.x), 0f, 0f) * weapon.status.executionRange);
+        // 공격: AttackHitbox.SetupRange와 같은 길이 (attackRange × 10)
         Gizmos.color = Color.yellow;
-        Gizmos.DrawWireSphere(transform.position, weapon.status.attackRange);
+        Gizmos.DrawWireSphere(transform.position, weapon.status.attackRange * 10f);
     }
 #endif
 }

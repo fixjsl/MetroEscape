@@ -22,7 +22,8 @@ MonoBehaviour:
   detectHalfExtents: {x: 200, y: 30, z: 20}
   recovery: 3
   detectionSpeed: 10
-  instantDetectRange: 10
+  senseTime: 2.5
+  senseKeepTime: 10
   battleHalfExtents: {x: 100, y: 30, z: 20}
   stunTime: 6
   knockbackForce: 0

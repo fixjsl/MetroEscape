@@ -2166,7 +2166,18 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4001678746317169816}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1879236568609586741}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6674992003249858578}
   m_SourcePrefab: {fileID: 100100000, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
+--- !u!137 &2857712902928550619 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 7948860262858545126, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
+  m_PrefabInstance: {fileID: 5330191534421548349}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &4988243617428578412 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
@@ -2311,6 +2322,37 @@ MonoBehaviour:
   logStatus: 0
   logInterval: 0.5
   drawGizmos: 1
+--- !u!114 &1879236568609586741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4988243617428578412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84e45c7ddc2843c4aba10065e0bc5416, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MetroEscape.Game::MonsterOutline
+  outlineMaterial: {fileID: 2100000, guid: ab1e6303055a8a34ebb2d50215bb9595, type: 2}
+  bodyRenderer: {fileID: 2857712902928550619}
+  heightSource: {fileID: 1629740739700767510}
+  fillSpeed: 4
+--- !u!114 &6674992003249858578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4988243617428578412}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a27775a3d857f7346894db7c87ea47fa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: MetroEscape.Game::MonsterReveal
+  bodyRenderer: {fileID: 2857712902928550619}
+  revealBrightness: 0.15
+  fadeSpeed: 2
 --- !u!4 &5652612955464858326 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 17da2172d518ea64f899b36219d7ef64, type: 3}
