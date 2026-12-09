@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _FillHeight: 10000
     - _StencilRef: 128
-    - _Width: 0.3
+    - _Width: 0.06
     m_Colors:
     - _OutlineColor: {r: 1, g: 1, b: 1, a: 0.5}
   m_BuildTextureStacks: []

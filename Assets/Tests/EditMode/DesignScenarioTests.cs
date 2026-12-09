@@ -510,6 +510,16 @@ public class SenseMeterTests
     }
 
     [Test]
+    public void 감지_전투_중엔_안_비춰도_안_풀림()
+    {
+        var s = LitFor(30);
+        for (int i = 0; i < 200; i++) s.Tick(false, Tick, SenseTime, Keep, hold: true);
+        Assert.IsTrue(s.IsSensed, "전투 중인데 20초 뒤 풀림");
+        for (int i = 0; i < 100; i++) s.Tick(false, Tick, SenseTime, Keep);
+        Assert.IsFalse(s.IsSensed, "전투가 끝난 뒤 10초가 지나도 안 풀림");
+    }
+
+    [Test]
     public void 감지_몬스터_데이터에_senseKeepTime이_들어_있음()
     {
         foreach (var g in AssetDatabase.FindAssets("t:MonsterStatus"))
@@ -734,5 +744,25 @@ public class SensedPassThroughTests
             Assert.IsFalse(Physics.GetIgnoreCollision(a, t), "공격 판정(트리거)까지 꺼짐");
         }
         finally { UnityEngine.Object.DestroyImmediate(a.gameObject); UnityEngine.Object.DestroyImmediate(t.gameObject); }
+    }
+}
+
+public class PauseRuleTests
+{
+    // 기획: 게임 시간은 ESC 일시정지 때만 멈춤. 가방·상자·제작대·화로·지도 등 다른 창은 시간이 흐름
+    [Test]
+    public void 시간은_일시정지_메뉴만_멈춤()
+    {
+        var rig = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Core/GameplayRig.prefab");
+        var panels = rig.GetComponentsInChildren<UIPanel>(true);
+        Assert.IsNotEmpty(panels);
+        // 테스트 어셈블리는 UI 어셈블리를 참조하지 않아서 타입 이름으로 구분
+        static bool IsPause(UIPanel p) => p.GetType().Name == "PauseMenuUI";
+        Assert.IsTrue(panels.Any(IsPause), "GameplayRig에 일시정지 메뉴가 없음");
+        foreach (var p in panels)
+        {
+            bool pauses = new SerializedObject(p).FindProperty("pausesTime").boolValue;
+            Assert.AreEqual(IsPause(p), pauses, p.name + (pauses ? "이 시간을 멈춤" : "(일시정지)이 시간을 안 멈춤"));
+        }
     }
 }

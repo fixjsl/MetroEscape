@@ -6686,7 +6686,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PauseMenuUI
   root: {fileID: 83126717}
   blocksCombatInput: 1
-  pausesTime: 0
+  pausesTime: 1
   showsCursor: 1
   closeOnCancel: 1
   resumeButton: {fileID: 1948090600}

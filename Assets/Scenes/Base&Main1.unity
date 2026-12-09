@@ -6653,7 +6653,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PauseMenuUI
   root: {fileID: 83126717}
   blocksCombatInput: 1
-  pausesTime: 0
+  pausesTime: 1
   showsCursor: 1
   closeOnCancel: 1
   resumeButton: {fileID: 1948090600}
@@ -22881,7 +22881,6 @@ MonoBehaviour:
   promptText: {fileID: 1769987824}
   fireParticle: {fileID: 887457527}
   fireLight: {fileID: 0}
-  screenLight: {fileID: 0}
   fireAudioSource: {fileID: 1314809663}
   fuelIcon: {fileID: 21300000, guid: 8123f0d6efd3f1d4aa986971367284a4, type: 3}
   requiredFuelCount: 3
@@ -33031,7 +33030,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 35978710}
   offset: {x: 0, y: 21, z: -95.8}
-  smoothSpeed: 0.125
+  followInertia: 0.5
+  catchUpSpeed: 1.5
+  snapDistance: 100
   lookAtTarget: 1
   rotationSpeed: 5
   screenThird: 0.333
@@ -33739,7 +33740,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 35978710}
   offset: {x: -30, y: 14, z: -65}
-  smoothSpeed: 0.125
+  followInertia: 0.5
+  catchUpSpeed: 1.5
+  snapDistance: 100
   lookAtTarget: 1
   rotationSpeed: 5
   screenThird: 0.333

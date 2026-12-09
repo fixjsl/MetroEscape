@@ -3464,7 +3464,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PauseMenuUI
   root: {fileID: 3222381967164113686}
   blocksCombatInput: 1
-  pausesTime: 0
+  pausesTime: 1
   showsCursor: 1
   closeOnCancel: 1
   resumeButton: {fileID: 7992675163505710959}
@@ -5271,7 +5271,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 2161887602799192748}
   offset: {x: -30, y: 14, z: -65}
-  smoothSpeed: 0.125
+  followInertia: 0.5
+  catchUpSpeed: 1.5
+  snapDistance: 100
   lookAtTarget: 1
   rotationSpeed: 5
   screenThird: 0.333
@@ -9675,7 +9677,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 2161887602799192748}
   offset: {x: 0, y: 21, z: -95.8}
-  smoothSpeed: 0.125
+  followInertia: 0.5
+  catchUpSpeed: 1.5
+  snapDistance: 100
   lookAtTarget: 1
   rotationSpeed: 5
   screenThird: 0.333

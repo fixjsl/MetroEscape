@@ -40,8 +40,8 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
             if (awareness <= 0)
                 DecayDetectionGauge();
 
-            // 손전등 감지 진행도 (플레이어가 이 적을 알아차림)
-            owner.Sense.Tick(lit, interval, status.senseTime, status.senseKeepTime);
+            // 손전등 감지 진행도 (플레이어가 이 적을 알아차림). 전투 중(발각)엔 감지가 풀리지 않음
+            owner.Sense.Tick(lit, interval, status.senseTime, status.senseKeepTime, InCombat());
 
             // 감지 게이지 초과 시 Chase 전환
             if (status.detection_gauge >= MonsterStateMachine.MaxDetectionGauge)
@@ -57,7 +57,7 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
             // 탐지 범위 밖: 게이지를 서서히 감소시킨다.
             // 손전등 감지는 실제로 멀어졌을 때만 풀림. 처형·회피 중엔 플레이어 레이어가 Dodge로 바뀌어
             // 위 OverlapBox에 안 잡히므로, 레이어와 상관없이 플레이어 몸이 범위 안인지 한 번 더 봄
-            if (!IsPlayerInBox(status.detectHalfExtents))
+            if (!InCombat() && !IsPlayerInBox(status.detectHalfExtents))
                 owner.Sense.Reset();
             DecayDetectionGauge();
 
@@ -91,6 +91,8 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
     }
 
     // 플레이어가 이 적을 비추고 있을 때만 (손전등 범위 안 + 사이에 벽 없음)
+    bool InCombat() => owner.status.detection_gauge >= MonsterStateMachine.MaxDetectionGauge;
+
     bool IsPlayerInBox(Vector3 halfExtents)
     {
         var p = PlayerStateMachine.Instance;
