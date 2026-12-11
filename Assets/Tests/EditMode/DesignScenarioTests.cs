@@ -983,14 +983,17 @@ public class HeadlampPrefabTests
             Assert.IsNotNull(parts.GetArrayElementAtIndex(i).objectReferenceValue, "headlampParts " + i + "번 비어 있음");
     }
 
+    // 빛 원뿔은 ProBuilder 메시. 프리팹엔 메시 연결 대신 꼭짓점·면 데이터가 저장되고, Awake에서 메시를 다시 만듦
     [Test]
-    public void 손전등_빛_원뿔_메시가_에셋으로_있음()
+    public void 손전등_빛_원뿔_데이터가_프리팹에_있음()
     {
         var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Idle.prefab");
         var cone = go.transform.Find("HeadlampPivot/Cone");
         Assert.IsNotNull(cone, "HeadlampPivot/Cone 없음");
-        var mesh = cone.GetComponent<MeshFilter>().sharedMesh;
-        Assert.IsNotNull(mesh, "빛 원뿔 메시 없음");
-        Assert.IsNotEmpty(AssetDatabase.GetAssetPath(mesh), "씬에만 있는 메시라 프리팹에서 사라짐");
+        var pb = cone.GetComponents<Component>().FirstOrDefault(c => c != null && c.GetType().Name == "ProBuilderMesh");
+        Assert.IsNotNull(pb, "빛 원뿔에 ProBuilderMesh 없음");
+        var so = new SerializedObject(pb);
+        Assert.Greater(so.FindProperty("m_Positions").arraySize, 0, "빛 원뿔 꼭짓점 데이터 없음");
+        Assert.Greater(so.FindProperty("m_Faces").arraySize, 0, "빛 원뿔 면 데이터 없음");
     }
 }
