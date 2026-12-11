@@ -45,8 +45,8 @@ public class Inventory
     {
         int weightCanNum;
         float remain = status.MaxCarryLimit - currentWeight;              // 한도를 넘어 과적 상한까지 주울 수 있음
-        weightCanNum = Mathf.FloorToInt(remain / item.weight + 0.0001f);   // 오차 여유
-        weightCanNum = Mathf.Max(0, weightCanNum);
+        if (item.weight <= 0f) weightCanNum = num;                         // 무게 0 = 무게 제한 없음 (0으로 나누면 0개가 됨)
+        else weightCanNum = Mathf.Max(0, Mathf.FloorToInt(remain / item.weight + 0.0001f));   // 오차 여유
         slots.TryGetValue(item.itemcode, out int cur);                     // 없으면 cur = 0
         int free = Mathf.Max(0, (int)status.maxSlots - UsedSlots);
         int max = item.maxamount;

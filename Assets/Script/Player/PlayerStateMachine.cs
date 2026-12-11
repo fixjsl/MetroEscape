@@ -4,7 +4,7 @@ using PlayerStates;
 
 public enum StateType
 {
-    None, idle, Dodge, Attack, interact,Parry, crouch
+    None, idle, Dodge, Attack, interact,Parry, crouch, WeaponSwap
 }
 [RequireComponent(typeof(BoxCollider))]
 public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffectTarget, IDamageable
@@ -75,6 +75,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         input.AttackPressed += () => { if (equip.CurrentWeapon != null) input.SetBuffer(StateType.Attack); };
         input.GuardPressed += () => { if (equip.CurrentWeapon != null) input.SetBuffer(StateType.Parry); };
         input.LightPressed += equip.ToggleLight;
+        input.WeaponSwitchPressed += () => { if (ShouldBufferWeaponSwap(equip.CanSwitchWeapon, ActiveState is WeaponSwap)) input.SetBuffer(StateType.WeaponSwap); };
         input.Enable();
         foreach (var s in StateFactory.CreateAll<PlayerState>(this)) fsm.Register(s);
         status.OnDie += () => ChangeState<Die>();
@@ -104,7 +105,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         input = new();
         combat = new(attackHitbox);
         interact = new PlayerInteract(this.transform);
-        equip = new(animator, weaponSlot, attackHitbox);
+        equip = new(animator, weaponSlot, attackHitbox, inventory);
         equip.EquipLight(headlamp != null ? headlamp : FindHeadlamp(), headlampParts);
 
         status.Init();   // 스탯 초기화
@@ -223,6 +224,9 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         return false;
     }
 
+    // 교체 중에 들어온 휠은 무시 (버퍼에 남으면 교체가 끝나자마자 다시 교체돼 원래 무기로 돌아감)
+    public static bool ShouldBufferWeaponSwap(bool canSwitch, bool isSwapping) => canSwitch && !isSwapping;
+
     // 처형 대상은 플레이어가 바라보는 쪽(x축 앞)에 있어야 함. 횡스크롤이라 x만 봄
     public static bool IsInFront(Vector3 origin, Vector3 forward, Vector3 point)
         => (point.x - origin.x) * forward.x > 0f;
@@ -285,6 +289,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
                     break;
                 }
             case StateType.interact: ChangeState<Interact>(); break;
+            case StateType.WeaponSwap: ChangeState<WeaponSwap>(); break;
             default: ChangeState<Idle>(); break;
         }
         input.ConsumeBuffer(buffered);

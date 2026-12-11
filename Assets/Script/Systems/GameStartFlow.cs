@@ -13,6 +13,7 @@ public class GameStartFlow : SingletonBehaviour<GameStartFlow>
 
     [Header("Start Weapon")]
     [SerializeField] private Weapon startWeaponPrefab;   // 첫 무기는 중식도 고정 (튜토리얼 씬에서는 탁자 위 WeaponPickup으로 줍기)
+    [SerializeField] private WeaponItem startBagWeapon;  // 가방에 미리 넣어 주는 두 번째 무기 (도끼)
 
     private int currentPage = 0;
 
@@ -54,6 +55,8 @@ public class GameStartFlow : SingletonBehaviour<GameStartFlow>
         var player = PlayerStateMachine.Instance;
         if (player.equip.CurrentWeapon == null && startWeaponPrefab != null)
             player.equip.EquipWeapon(Instantiate(startWeaponPrefab));
+        if (startBagWeapon != null && !player.inventory.slots.ContainsKey(startBagWeapon.itemcode))
+            player.inventory.AddItem(startBagWeapon);
 
         player.SetMovementLocked(false);
         Time.timeScale = 1f;

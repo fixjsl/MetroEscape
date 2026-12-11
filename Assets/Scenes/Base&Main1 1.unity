@@ -33474,6 +33474,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: f4e5a4a2a45cc8a4bb6ba9df23940129, type: 3}
   - {fileID: 21300000, guid: caf6af234dc540f449ebab440df5d548, type: 3}
   startWeaponPrefab: {fileID: 7795857184909693428, guid: 5df81ab0c06e5674f846a55a4319605f, type: 3}
+  startBagWeapon: {fileID: 11400000, guid: 66a3fe4145fe7ae4d92dfaae3fc9bd61, type: 2}
 --- !u!4 &1974487718
 Transform:
   m_ObjectHideFlags: 0

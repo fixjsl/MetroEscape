@@ -997,3 +997,184 @@ public class HeadlampPrefabTests
         Assert.Greater(so.FindProperty("m_Faces").arraySize, 0, "빛 원뿔 면 데이터 없음");
     }
 }
+
+// 무기 2칸: 줍기·가방에서 장착·휠 교체
+public class WeaponSlotTests : ItemTestBase
+{
+    Inventory bag;
+    PlayerEquipment equip;
+    readonly System.Collections.Generic.List<GameObject> objs = new();
+
+    [SetUp]
+    public void MakeEquip()
+    {
+        bag = new Inventory(status);
+        equip = new PlayerEquipment(null, null, null, bag);
+    }
+
+    [TearDown]
+    public void DestroyWeapons()
+    {
+        foreach (var o in objs) if (o != null) UnityEngine.Object.DestroyImmediate(o);
+        objs.Clear();
+    }
+
+    WeaponItem NewWeaponItem(int code, float weight)
+    {
+        var item = ScriptableObject.CreateInstance<WeaponItem>();
+        item.name = "weapon" + code; item.itemcode = code; item.itemType = ItemType.Weapon;
+        item.maxamount = 1; item.weight = weight;
+        created.Add(item);
+        var prefab = NewWeapon(item);
+        prefab.gameObject.SetActive(false);
+        item.weaponPrefab = prefab;
+        return item;
+    }
+
+    Weapon NewWeapon(ItemBase info)
+    {
+        var go = new GameObject("w" + info.itemcode);
+        objs.Add(go);
+        var w = go.AddComponent<Weapon>();
+        var so = new SerializedObject(w);
+        so.FindProperty("_iteminfo").objectReferenceValue = info;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return w;
+    }
+
+    [Test]
+    public void 빈_칸부터_채우고_주운_무기를_듦()
+    {
+        var a = NewWeaponItem(1, 3); var b = NewWeaponItem(2, 4); UseItems(a, b);
+        var wa = NewWeapon(a); var wb = NewWeapon(b);
+        Assert.IsTrue(equip.EquipWeapon(wa));
+        Assert.IsTrue(equip.EquipWeapon(wb));
+        Assert.AreSame(wa, equip.GetWeapon(0));
+        Assert.AreSame(wb, equip.GetWeapon(1));
+        Assert.AreSame(wb, equip.CurrentWeapon, "방금 주운 무기를 듦");
+        Assert.IsFalse(wa.gameObject.activeSelf, "안 든 무기는 숨김");
+    }
+
+    [Test]
+    public void 두_칸이_차면_손에_든_무기는_가방으로()
+    {
+        var a = NewWeaponItem(1, 3); var b = NewWeaponItem(2, 4); var c = NewWeaponItem(3, 5); UseItems(a, b, c);
+        equip.EquipWeapon(NewWeapon(a));
+        equip.EquipWeapon(NewWeapon(b));
+        var wc = NewWeapon(c);
+        Assert.IsTrue(equip.EquipWeapon(wc));
+        Assert.AreSame(wc, equip.CurrentWeapon);
+        Assert.IsTrue(bag.slots.ContainsKey(2), "손에 들던 무기(2)가 가방에");
+        Assert.AreEqual(4f, bag.currentWeight, 0.001f);
+    }
+
+    [Test]
+    public void 가방이_꽉_차면_세_번째_무기를_줍지_않음()
+    {
+        var a = NewWeaponItem(1, 3); var b = NewWeaponItem(2, 4); var c = NewWeaponItem(3, 5); UseItems(a, b, c);
+        status.maxSlots = 0;
+        var wa = NewWeapon(a); var wb = NewWeapon(b);
+        equip.EquipWeapon(wa); equip.EquipWeapon(wb);
+        Assert.IsFalse(equip.EquipWeapon(NewWeapon(c)));
+        Assert.AreSame(wa, equip.GetWeapon(0));
+        Assert.AreSame(wb, equip.GetWeapon(1));
+    }
+
+    [Test]
+    public void 가방에서_장착하면_그_칸_무기는_가방으로()
+    {
+        var a = NewWeaponItem(1, 3); var b = NewWeaponItem(2, 4); UseItems(a, b);
+        equip.EquipWeapon(NewWeapon(a));
+        bag.AddItem(b);
+        Assert.IsTrue(equip.EquipFromBag(b, 0));
+        Assert.AreSame(b, equip.GetWeapon(0).iteminfo);
+        Assert.AreSame(equip.GetWeapon(0), equip.CurrentWeapon, "손에 든 칸에 장착하면 바로 바뀜");
+        Assert.IsTrue(bag.slots.ContainsKey(1), "원래 무기(1)는 가방에");
+        Assert.IsFalse(bag.slots.ContainsKey(2), "장착한 무기(2)는 가방에서 빠짐");
+    }
+
+    [Test]
+    public void 가방에서_빈_2번_칸에_장착하면_손에는_그대로()
+    {
+        var a = NewWeaponItem(1, 3); var b = NewWeaponItem(2, 4); UseItems(a, b);
+        var wa = NewWeapon(a);
+        equip.EquipWeapon(wa);
+        bag.AddItem(b);
+        Assert.IsTrue(equip.EquipFromBag(b, 1));
+        Assert.AreSame(wa, equip.CurrentWeapon);
+        Assert.IsTrue(equip.CanSwitchWeapon);
+    }
+
+    [Test]
+    public void 가방에_못_돌려놓으면_장착을_되돌림()
+    {
+        var a = NewWeaponItem(1, 3); var b = NewWeaponItem(2, 4); var other = NewItem(5, 1, 1f); UseItems(a, b, other);
+        status.maxSlots = 1;
+        var wa = NewWeapon(a);
+        equip.EquipWeapon(wa);
+        bag.AddItem(other);          // 칸 1개를 다른 아이템이 차지
+        bag.RestoreItem(b);          // b는 검사 없이 넣어 둠 → b를 빼도 a가 들어갈 칸이 없음
+        Assert.IsFalse(equip.EquipFromBag(b, 0));
+        Assert.AreSame(wa, equip.CurrentWeapon);
+        Assert.IsTrue(bag.slots.ContainsKey(2), "꺼내려던 무기는 가방에 그대로");
+    }
+
+    [Test]
+    public void 다른_칸에_무기가_있을_때만_교체()
+    {
+        var a = NewWeaponItem(1, 3); var b = NewWeaponItem(2, 4); UseItems(a, b);
+        var wa = NewWeapon(a); var wb = NewWeapon(b);
+        equip.EquipWeapon(wa);
+        Assert.IsFalse(equip.CanSwitchWeapon, "무기 하나면 교체 없음");
+        equip.EquipWeapon(wb);
+        equip.SwitchWeapon();
+        Assert.AreSame(wa, equip.CurrentWeapon);
+        Assert.IsTrue(wa.gameObject.activeSelf);
+        Assert.IsFalse(wb.gameObject.activeSelf);
+        equip.SwitchWeapon();
+        Assert.AreSame(wb, equip.CurrentWeapon);
+    }
+
+    [Test]
+    public void 교체_중에_굴린_휠은_무시()
+    {
+        Assert.IsTrue(PlayerStateMachine.ShouldBufferWeaponSwap(canSwitch: true, isSwapping: false));
+        Assert.IsFalse(PlayerStateMachine.ShouldBufferWeaponSwap(canSwitch: true, isSwapping: true), "교체 중 휠이 남으면 끝나자마자 원래 무기로 돌아감");
+        Assert.IsFalse(PlayerStateMachine.ShouldBufferWeaponSwap(canSwitch: false, isSwapping: false), "무기 하나면 교체 없음");
+    }
+
+    [Test]
+    public void 교체는_1초()
+    {
+        Assert.IsFalse(PlayerStates.WeaponSwap.IsDone(0.99f));
+        Assert.IsTrue(PlayerStates.WeaponSwap.IsDone(1f));
+    }
+
+    [Test]
+    public void 무게_0인_아이템도_가방에_들어감()
+    {
+        var free = NewItem(9, 0, 0f); UseItems(free);
+        Assert.IsTrue(bag.AddItem(free));
+    }
+
+    [TestCase("Assets/Prefabs/Weapon/WeaponMachete.prefab")]
+    [TestCase("Assets/Prefabs/Weapon/Weapon_Axe.prefab")]
+    [TestCase("Assets/Prefabs/Weapon/Weapon_Spear.prefab")]
+    [TestCase("Assets/Prefabs/Weapon/WeaponHammer.prefab")]
+    public void 무기_아이템과_프리팹이_서로_연결됨(string path)
+    {
+        var weapon = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<Weapon>();
+        var item = weapon.iteminfo as WeaponItem;
+        Assert.IsNotNull(item, "무기 프리팹의 아이템이 WeaponItem이 아님");
+        Assert.AreSame(weapon, item.weaponPrefab, "아이템이 이 프리팹을 가리키지 않음");
+        Assert.That(item.weight, Is.InRange(3f, 5f));
+    }
+
+    [Test]
+    public void 시작할_때_가방에_도끼()
+    {
+        var flow = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Core/GameplayRig.prefab").GetComponentInChildren<GameStartFlow>(true);
+        var bagWeapon = new SerializedObject(flow).FindProperty("startBagWeapon").objectReferenceValue;
+        Assert.AreEqual("WeaponAxe", bagWeapon != null ? bagWeapon.name : null);
+    }
+}

@@ -9,7 +9,7 @@ public class WeaponPickup : InteractableBase
     protected override void OnInteractInternal(Vector3 interacterPosition)
     {
         if (weapon == null) return;
-        PlayerStateMachine.Instance.equip.EquipWeapon(weapon);
+        if (!PlayerStateMachine.Instance.equip.EquipWeapon(weapon)) return;   // 두 칸이 차 있고 가방도 꽉 차면 못 주움
         GetComponent<Collider>().enabled = false;
         if (TutorialManager.Instance != null)
             TutorialManager.Instance.OnTrigger(TutorialTriggerType.CombatStart);

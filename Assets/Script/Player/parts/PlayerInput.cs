@@ -22,6 +22,7 @@ public class PlayerInput
     public event Action GuardPressed;
     public event Action LightPressed;
     public event Action<int> QuickSlotPressed;      // 지금 QuickSlotUI에 있는 숫자 키
+    public event Action WeaponSwitchPressed;        // 마우스 휠. 방향 상관없이 무기 교체
 
     private float lastMoveInput;
 
@@ -54,5 +55,6 @@ public class PlayerInput
         if (Buffer != StateType.None && bufferTimer.Timer(BufferTime)) Buffer = StateType.None;
         if (Keyboard.current.digit1Key.wasPressedThisFrame) QuickSlotPressed?.Invoke(0);
         if (Keyboard.current.digit2Key.wasPressedThisFrame) QuickSlotPressed?.Invoke(1);
+        if (Mouse.current != null && Mouse.current.scroll.ReadValue().y != 0f) WeaponSwitchPressed?.Invoke();
     }
 }
