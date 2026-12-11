@@ -766,3 +766,231 @@ public class PauseRuleTests
         }
     }
 }
+
+public class CryTests
+{
+    // 기획: 감지 게이지가 cryThreshold를 넘으면 한 번만 울고, 리스폰 전까지 다시 안 욺
+    [Test]
+    public void 게이지가_기준을_넘으면_한_번만_욺()
+    {
+        var go = new GameObject("monster");
+        var m = go.AddComponent<MonsterStateMachine>();
+        var st = ScriptableObject.CreateInstance<MonsterStatus>();
+        try
+        {
+            m.status = st;
+            st.cryThreshold = 50f;
+            int cries = 0;
+            m.Cry += () => cries++;
+
+            st.detection_gauge = 50f;
+            m.RaiseCried();
+            Assert.AreEqual(0, cries, "기준과 같을 때 울면 안 됨");
+
+            st.detection_gauge = 100f;   // 충돌·스턴처럼 한 번에 100이 돼도 잡힘
+            m.RaiseCried();
+            m.RaiseCried();
+            Assert.AreEqual(1, cries, "한 번만 울어야 함");
+
+            m.hasCried = false;          // CycleRespawn에서 되돌림
+            m.RaiseCried();
+            Assert.AreEqual(2, cries, "리스폰 뒤엔 다시 울어야 함");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(st); }
+    }
+
+    [TestCase("Assets/Prefabs/Monster/_mWolf_AllAnimation.prefab")]
+    [TestCase("Assets/Prefabs/Monster/_mBear_AnimationFrame.prefab")]
+    public void 몬스터_프리팹에_울음_스피커가_있음(string path)
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        var a = go.GetComponent<AudioSource>();
+        Assert.IsNotNull(a, "AudioSource 없음");
+        Assert.IsFalse(a.playOnAwake, "Play On Awake가 켜져 있으면 스폰마다 욺");
+        Assert.AreEqual(1f, a.spatialBlend, "거리 감쇠(3D)가 아님");
+        Assert.IsNotNull(a.outputAudioMixerGroup, "믹서(SE)에 안 연결됨");
+    }
+}
+
+public class EyeGlowTests
+{
+    // 기획: 눈빛은 발각 전에만 주기적으로 빛남. 발각(게이지 100)되면 꺼짐
+    [Test]
+    public void 눈빛은_발각_전에만_켜짐()
+    {
+        var go = new GameObject("monster");
+        var m = go.AddComponent<MonsterStateMachine>();
+        var st = ScriptableObject.CreateInstance<MonsterStatus>();
+        try
+        {
+            m.status = st;
+            st.detection_gauge = 99f;
+            Assert.IsTrue(MonsterEyeGlow.ShouldGlow(m), "발각 전인데 안 켜짐");
+            st.detection_gauge = MonsterStateMachine.MaxDetectionGauge;
+            Assert.IsFalse(MonsterEyeGlow.ShouldGlow(m), "발각됐는데 켜져 있음");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(go); UnityEngine.Object.DestroyImmediate(st); }
+    }
+
+    [Test]
+    public void 늑대_프리팹에_눈빛_연결됨()
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Monster/_mWolf_AllAnimation.prefab");
+        var eg = go.GetComponent<MonsterEyeGlow>();
+        Assert.IsNotNull(eg, "MonsterEyeGlow 없음");
+        var ps = new SerializedObject(eg).FindProperty("glow").objectReferenceValue as ParticleSystem;
+        Assert.IsNotNull(ps, "눈빛 파티클 연결 안 됨");
+        Assert.IsFalse(ps.main.playOnAwake, "Play On Awake가 켜져 있으면 발각 상태에서도 처음에 빛남");
+        Assert.IsTrue(ps.main.loop, "주기적으로 빛나려면 Loop가 켜져 있어야 함");
+        var mat = ps.GetComponent<ParticleSystemRenderer>().sharedMaterial;
+        Assert.IsNotNull(mat, "머티리얼 없음");
+        Assert.Greater(mat.renderQueue, 3000, "늑대 몸(3000)보다 먼저 그리면 가려짐");
+    }
+
+    // 기습당하면 발각(게이지 100). 안 그러면 전투 중에도 기습 가능·몸 통과·눈빛이 남음
+    [Test]
+    public void 기습당하면_발각됨()
+    {
+        var src = System.IO.File.ReadAllText("Assets/Script/Monster/MonsterStateMachine.cs");
+        int i = src.IndexOf("public virtual void OnExeHit");
+        Assert.GreaterOrEqual(i, 0, "OnExeHit 없음");
+        var body = src.Substring(i, src.IndexOf('}', i) - i);
+        StringAssert.Contains("OnAggro()", body, "OnExeHit에서 게이지를 100으로 안 올림");
+    }
+}
+
+public class CampfireBurnTests
+{
+    const float GameMinute = 2.5f;   // GameClock: 게임 1분 = 실제 2.5초
+
+    [Test]
+    public void 게임_시계_분_합계()
+    {
+        var c = new GameClock();
+        c.Set(2, 3, 4);
+        Assert.AreEqual((24 + 3) * 60 + 4, c.TotalMinutes);
+    }
+
+    // 기획: 화로는 게임 시간 3시간 뒤 꺼짐
+    [Test]
+    public void 화로는_게임_시간_3시간_뒤_꺼짐()
+    {
+        var go = new GameObject("campfire");
+        var fire = go.AddComponent<Campfire>();
+        var clock = new GameClock();
+        try
+        {
+            clock.Restart();
+            clock.Set(1, 23, 30);                      // 자정을 넘어가도 맞는지
+            int changed = 0;
+            fire.Changed += () => changed++;
+            fire.StartBurnTimer(clock);
+
+            for (int i = 0; i < 179; i++) clock.Tick(GameMinute);
+            Assert.AreEqual(0, changed, "3시간 전에 꺼짐");
+
+            clock.Tick(GameMinute);
+            Assert.AreEqual(1, changed, "3시간이 지났는데 안 꺼짐");
+
+            for (int i = 0; i < 10; i++) clock.Tick(GameMinute);
+            Assert.AreEqual(1, changed, "꺼진 뒤에도 또 꺼짐 처리됨 (시계 구독이 안 풀림)");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(go); }
+    }
+
+    [Test]
+    public void 시계가_멈추면_화로도_안_꺼짐()
+    {
+        var go = new GameObject("campfire");
+        var fire = go.AddComponent<Campfire>();
+        var clock = new GameClock();
+        try
+        {
+            clock.Restart();
+            int changed = 0;
+            fire.Changed += () => changed++;
+            fire.StartBurnTimer(clock);
+            clock.Stop();
+            for (int i = 0; i < 300; i++) clock.Tick(GameMinute);
+            Assert.AreEqual(0, changed, "시계가 멈췄는데 꺼짐");
+        }
+        finally { UnityEngine.Object.DestroyImmediate(go); }
+    }
+}
+
+public class KnockbackTests
+{
+    // 경직 시간 동안 실제 물리 단계처럼 속도를 더해 밀린 거리를 구함
+    static float PushDistance(float knockback, float mass, float duration)
+    {
+        float v0 = MonsterStates.Hit.KnockbackStartSpeed(knockback, mass);
+        float dt = 0.02f, t = 0f, d = 0f;
+        while (t < duration) { t += dt; d += MonsterStates.Hit.KnockbackSpeed(v0, t, duration) * dt; }
+        return d;
+    }
+
+    [Test]
+    public void 무거운_적일수록_덜_밀림()
+    {
+        Assert.Greater(PushDistance(600f, 40f, 0.6f), PushDistance(600f, 300f, 0.6f));
+    }
+
+    // 살짝 밀리는 연출: 처음에 대부분 밀리고, 경직이 끝날 때 멈춤
+    [Test]
+    public void 처음에_확_밀리고_경직_끝에_멈춤()
+    {
+        float v0 = 10f, dur = 1f;
+        Assert.AreEqual(v0, MonsterStates.Hit.KnockbackSpeed(v0, 0f, dur), 1e-4f);
+        Assert.AreEqual(0f, MonsterStates.Hit.KnockbackSpeed(v0, dur, dur), 1e-4f, "경직이 끝났는데 아직 밀림");
+        Assert.AreEqual(0f, MonsterStates.Hit.KnockbackSpeed(v0, dur * 2f, dur), 1e-4f, "경직 뒤에 반대로 밀림");
+        Assert.Less(MonsterStates.Hit.KnockbackSpeed(v0, dur * 0.5f, dur), v0 * 0.5f, "일정하게 줄면 미끄러지는 느낌");
+    }
+
+    // 기획: 늑대가 밀리는 정도는 중식도 < 도끼 < 창 < 망치
+    [Test]
+    public void 무기별_밀리는_정도_순서()
+    {
+        var wolf = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Monster/_mWolf_AllAnimation.prefab");
+        float mass = wolf.GetComponent<Rigidbody>().mass;
+        float Dist(string name)
+        {
+            var w = AssetDatabase.LoadAssetAtPath<WeaponStatus>("Assets/Data/Weapon/WeaponStatus_" + name + ".asset");
+            Assert.Greater(w.knockback, 0f, name + " knockback 값 없음");
+            return PushDistance(w.knockback, mass, w.stunStrength);
+        }
+        float machete = Dist("Machete"), axe = Dist("Axe"), spear = Dist("Spear"), hammer = Dist("Hammer");
+        Assert.Less(machete, axe, "중식도 < 도끼");
+        Assert.Less(axe, spear, "도끼 < 창");
+        Assert.Less(spear, hammer, "창 < 망치");
+    }
+}
+
+public class HeadlampPrefabTests
+{
+    // 손전등은 플레이어 프리팹에 하나만. 씬·리그에서 따로 붙이면 FindHeadlamp가 엉뚱한 라이트를 잡음
+    [TestCase("Assets/Prefabs/Idle.prefab")]
+    [TestCase("Assets/Prefabs/Core/GameplayRig.prefab")]
+    public void 플레이어_손전등은_하나만_연결됨(string path)
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+        var p = go.GetComponentInChildren<PlayerStateMachine>(true);
+        var spots = p.GetComponentsInChildren<Light>(true).Where(l => l.type == LightType.Spot).ToArray();
+        Assert.AreEqual(1, spots.Length, "Spot Light가 하나가 아님");
+        var so = new SerializedObject(p);
+        Assert.AreSame(spots[0], so.FindProperty("headlamp").objectReferenceValue, "headlamp가 손전등에 연결 안 됨");
+        var parts = so.FindProperty("headlampParts");
+        for (int i = 0; i < parts.arraySize; i++)
+            Assert.IsNotNull(parts.GetArrayElementAtIndex(i).objectReferenceValue, "headlampParts " + i + "번 비어 있음");
+    }
+
+    [Test]
+    public void 손전등_빛_원뿔_메시가_에셋으로_있음()
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Idle.prefab");
+        var cone = go.transform.Find("HeadlampPivot/Cone");
+        Assert.IsNotNull(cone, "HeadlampPivot/Cone 없음");
+        var mesh = cone.GetComponent<MeshFilter>().sharedMesh;
+        Assert.IsNotNull(mesh, "빛 원뿔 메시 없음");
+        Assert.IsNotEmpty(AssetDatabase.GetAssetPath(mesh), "씬에만 있는 메시라 프리팹에서 사라짐");
+    }
+}

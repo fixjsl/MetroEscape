@@ -19,6 +19,7 @@ MonoBehaviour:
   execution_m: 3
   bloodStrenth: 0
   stunStrength: 1.1
+  knockback: 440
   GuardStrength: 0.7
   attackStamina: 15
   guardStamina: 15

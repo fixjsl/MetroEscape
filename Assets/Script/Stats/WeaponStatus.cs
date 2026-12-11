@@ -12,6 +12,7 @@ public class WeaponStatus : ScriptableObject
     [Header("상태이상 및 특수효과")]
     public int bloodStrenth; //출혈 강도
     public float stunStrength;//기절 강도
+    public float knockback;//넉백 힘. 적이 밀리는 시작 속도 = knockback ÷ 적 Rigidbody.mass
     public float GuardStrength;//가드 경감율
 
     [Header("스테미나")]

@@ -5,6 +5,9 @@ namespace MonsterStates
     public class Hit : MonsterState
     {
         private float hitduration;
+        private float knockback;     // 무기 넉백 힘
+        private float pushSpeed;     // 밀리는 시작 속도 (방향 포함)
+        private float pushElapsed;
         private IntervalTimer Timer = new IntervalTimer();
         public Hit(MonsterStateMachine monster) : base(monster)
         {
@@ -15,10 +18,13 @@ namespace MonsterStates
             Monster.animator.speed = Monster.HitAnimLength / Mathf.Max(hitduration, 0.01f);
             Monster.animator.CrossFade(MonsterAnim.hit, 0.01f);
 
+            pushElapsed = 0f;
+            pushSpeed = 0f;
             if (Monster.Targetplayer != null)
             {
                 float dir = Monster.transform.position.x >= Monster.Targetplayer.transform.position.x ? 1f : -1f;
-                Monster.Rb.linearVelocity = new Vector3(dir * hitduration, Monster.Rb.linearVelocity.y, 0f);
+                pushSpeed = dir * KnockbackStartSpeed(knockback, Monster.Rb.mass);
+                Monster.Rb.linearVelocity = new Vector3(pushSpeed, Monster.Rb.linearVelocity.y, 0f);
             }
         }
         public override void Exit()
@@ -31,6 +37,10 @@ namespace MonsterStates
         {
             hitduration = duration;
         }
+        public void SetKnockback(float force)
+        {
+            knockback = force;
+        }
         public override void LogicUpdate()
         {
             if (Timer.Timer(hitduration))
@@ -42,9 +52,9 @@ namespace MonsterStates
         }
         public override void PhysicalUpdate()
         {
-            float lerpFactor = 5f * Time.fixedDeltaTime / Mathf.Max(hitduration, 0.01f);
+            pushElapsed += Time.fixedDeltaTime;
             Monster.Rb.linearVelocity = new Vector3(
-                Mathf.Lerp(Monster.Rb.linearVelocity.x, 0f, lerpFactor),
+                KnockbackSpeed(pushSpeed, pushElapsed, hitduration),
                 Monster.Rb.linearVelocity.y,
                 0f);
         }
@@ -52,7 +62,16 @@ namespace MonsterStates
         {
 
         }
+
+        // 무거운 적일수록 덜 밀림
+        public static float KnockbackStartSpeed(float knockback, float mass) => knockback / Mathf.Max(mass, 0.01f);
+
+        // 처음에 확 밀리고 경직이 끝날 때 0 (제곱으로 줄어듦). 밀리는 거리 ≈ 시작 속도 × 경직 시간 ÷ 3
+        public static float KnockbackSpeed(float startSpeed, float elapsed, float duration)
+        {
+            float left = 1f - Mathf.Clamp01(elapsed / Mathf.Max(duration, 0.01f));
+            return startSpeed * left * left;
+        }
     }
 
 }
-

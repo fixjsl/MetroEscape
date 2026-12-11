@@ -23,6 +23,7 @@ public class MonsterStatus : ScriptableObject
     public float atk_range;
     public float atkdelay;
 
+    public float cryThreshold;
     public Vector3 detectHalfExtents;
     private float _detection_gauge;
     public float detection_gauge
@@ -34,7 +35,7 @@ public class MonsterStatus : ScriptableObject
     public float detectionSpeed = 10f;
     public float senseTime = 2.5f;   // 손전등으로 비춰서 감지(윤곽선 다 참)까지 걸리는 시간(초). 기획 2~3초
     public float senseKeepTime = 10f; // 감지된 뒤 이 시간(초) 동안 다시 안 비추면 감지가 풀림
-
+    public AudioClip crysound;
     public Vector3 battleHalfExtents;
     public float stunTime;
 

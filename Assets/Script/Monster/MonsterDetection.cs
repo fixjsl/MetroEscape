@@ -1,4 +1,4 @@
-﻿using MonsterStates;
+using MonsterStates;
 using UnityEngine;
 
 public class MonsterDetection : CharacterSystem<MonsterStateMachine>
@@ -8,11 +8,14 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
     int lostFrames;
     const int lostThreshold = 20;         // 2초 유예
 
+    // 지금 손전등이 이 적을 비추는 중 (벽에 막히면 false). 0.1초마다 갱신
+    public bool IsLit { get; private set; }
+
     public MonsterDetection(MonsterStateMachine owner) : base(owner) { }
     protected override float interval => 0.1f;
 
     public override void Start() { running = true; lostFrames = 0; Timer.Reset(); }
-    public override void Stop() => running = false;
+    public override void Stop() { running = false; IsLit = false; }
 
     public override void Tick()
     {
@@ -34,6 +37,7 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
             bool blocked = Physics.Linecast(owner.Rb.worldCenterOfMass, target.Rb.worldCenterOfMass, owner.ObstacleMask);
             float dist = Mathf.Max(Vector3.Distance(owner.transform.position, target.transform.position), 1f);
             bool lit = !blocked && IsInFlashlightCone(target.equip.CurrentLight, owner.Rb.worldCenterOfMass);
+            IsLit = lit;
             float awareness = CalculateSoundAwareness(target, blocked, dist) + CalculateLightAwareness(target, lit, dist);
             status.detection_gauge += awareness * status.detectionSpeed * interval;
 
@@ -54,6 +58,7 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
         }
         else
         {
+            IsLit = false;
             // 탐지 범위 밖: 게이지를 서서히 감소시킨다.
             // 손전등 감지는 실제로 멀어졌을 때만 풀림. 처형·회피 중엔 플레이어 레이어가 Dodge로 바뀌어
             // 위 OverlapBox에 안 잡히므로, 레이어와 상관없이 플레이어 몸이 범위 안인지 한 번 더 봄

@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -11,6 +10,10 @@ public class Campfire : InteractableBase
     [SerializeField] private Sprite fuelIcon;
     [SerializeField] private int requiredFuelCount = 3;
     [SerializeField] private ItemBase lighterItem;
+    [SerializeField] private int burnMinutes = 180;   // 타는 시간 (게임 분). 기획: 게임 시간 3시간
+
+    private GameClock clock;
+    private int burnEndMinute;
 
     public bool IsBurning { get; private set; }
     public Sprite FuelIcon => fuelIcon;
@@ -97,13 +100,36 @@ public class Campfire : InteractableBase
         if (fireLight != null) fireLight.enabled = true;
         if (fireAudioSource != null) fireAudioSource.Play();
         RefreshPrompt();
-        StartCoroutine(BurnRoutine());
+        StartBurnTimer(GameManager.Instance != null ? GameManager.Instance.clock : null);
         Changed?.Invoke();
     }
 
-    private IEnumerator BurnRoutine()
+    // 게임 시계 기준으로 burnMinutes 뒤 꺼짐. ESC 일시정지 중엔 시계도 멈춰서 같이 멈춤
+    public void StartBurnTimer(GameClock gameClock)
     {
-        yield return new WaitForSecondsRealtime(60f);
+        StopBurnTimer();
+        if (gameClock == null) { Debug.LogWarning("[Campfire] 게임 시계가 없어 불이 꺼지지 않음", this); return; }
+        clock = gameClock;
+        burnEndMinute = clock.TotalMinutes + burnMinutes;
+        clock.ChangeTime += OnClockChanged;
+    }
+
+    private void StopBurnTimer()
+    {
+        if (clock != null) clock.ChangeTime -= OnClockChanged;
+        clock = null;
+    }
+
+    private void OnClockChanged(int hour, int minute)
+    {
+        if (clock.TotalMinutes >= burnEndMinute) PutOut();
+    }
+
+    private void OnDestroy() => StopBurnTimer();
+
+    private void PutOut()
+    {
+        StopBurnTimer();
         IsBurning = false;
         if (fireParticle != null) fireParticle.Stop();
         if (fireLight != null) fireLight.enabled = false;

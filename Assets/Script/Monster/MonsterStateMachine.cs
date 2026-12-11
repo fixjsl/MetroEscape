@@ -1,4 +1,4 @@
-﻿
+
 using UnityEngine;
 using MonsterStates;
 
@@ -54,6 +54,17 @@ public class MonsterStateMachine : MonoBehaviour
     public virtual bool ScalesStunAnim => true;
     public virtual bool RespawnsOnCycle => true;
     public virtual bool IgnoresHitReaction => ActiveState.isBlock;
+    public bool hasCried = false;
+    public event System.Action Cry;
+    public void RaiseCried()
+    {
+        if (hasCried) return;
+        if (status.detection_gauge <= status.cryThreshold) return;
+        hasCried = true;
+        Cry?.Invoke();
+        
+    }
+    protected AudioSource _audio;
     public virtual void OnAggro() {
         status.detection_gauge = MaxDetectionGauge;
         if (Targetplayer == null) SetTarget(PlayerStateMachine.Instance);
@@ -64,6 +75,10 @@ public class MonsterStateMachine : MonoBehaviour
         if ((playerLayer.value & (1 << collision.gameObject.layer)) == 0) return;
         if (status.detection_gauge >= MaxDetectionGauge) return;
         OnAggro();
+    }
+    private void OnCry()
+    {
+        if (_audio != null && status.crysound != null) _audio.PlayOneShot(status.crysound);
     }
     public virtual void stateInit()
     {
@@ -79,9 +94,11 @@ public class MonsterStateMachine : MonoBehaviour
         Rb = GetComponent<Rigidbody>();
         animator = GetComponent<Animator>();
         _col = GetComponent<Collider>();
+        _audio = GetComponent<AudioSource>();
         if (corpse != null) corpse.enabled = false;
         status.OnDie += OnDieHandler;
         status.OnDie += SpawnLoot;
+        Cry += OnCry; 
         if (UseDetection) detection = new MonsterDetection(this);
         stateInit();
 
@@ -105,6 +122,7 @@ public class MonsterStateMachine : MonoBehaviour
     {
         if (!IsFrozen) ActiveState?.LogicUpdate();
         detection?.Tick();   // 예전 코루틴처럼 Freeze 중에도 돎
+        RaiseCried();
         UpdatePlayerPassThrough();
     }
 
@@ -135,7 +153,7 @@ public class MonsterStateMachine : MonoBehaviour
     {
         fsm.ChangeState<T>();
     }
-    public virtual void OnHit(float Damage, float stunStrength)
+    public virtual void OnHit(float Damage, float stunStrength, float knockback = 0f)
     {
 
         OnAggro();
@@ -146,6 +164,7 @@ public class MonsterStateMachine : MonoBehaviour
         }
         var hitState = fsm.Get<MonsterStates.Hit>() as MonsterStates.Hit;
         hitState.SetHitDuration(stunStrength);
+        hitState.SetKnockback(knockback);
         ChangeState<MonsterStates.Hit>();
         ActiveState?.HandleDamage(Damage);
     }
@@ -153,8 +172,7 @@ public class MonsterStateMachine : MonoBehaviour
     {
         ActiveState?.HandleDamage(Damage);
         if (status.Hp <= 0) return;
-        if (Targetplayer == null)
-            SetTarget(PlayerStateMachine.Instance);
+        OnAggro();   // 기습당하면 발각(게이지 100). 안 올리면 전투 중에도 기습 가능·몸 통과·눈빛이 남음
         ChangeState<Battle>();
     }
     public void HideUI()
@@ -171,6 +189,7 @@ public class MonsterStateMachine : MonoBehaviour
     }
     public void StartDetection() => detection?.Start();
     public void StopDetection() => detection?.Stop();
+    public bool IsLit => detection != null && detection.IsLit;   // 손전등이 지금 비추는 중
 
     public bool IsInBattleRange()
     {
@@ -234,6 +253,7 @@ public class MonsterStateMachine : MonoBehaviour
         status.Hp = status.Maxhp;
         status.detection_gauge = 0f;
         Sense.Reset();
+        hasCried = false;
         IsReturningFromAttack = false;
         Targetplayer = null;
 

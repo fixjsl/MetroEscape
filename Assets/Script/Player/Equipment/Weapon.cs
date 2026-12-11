@@ -14,7 +14,7 @@ public class Weapon : MonoBehaviour
 
     public virtual void OnHit(MonsterStateMachine monster)
     {
-        monster.OnHit(status.attack, status.stunStrength);
+        monster.OnHit(status.attack, status.stunStrength, status.knockback);
     }
 
 }
