@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Wolf
   m_EditorClassIdentifier: Assembly-CSharp::MonsterStatus
   Name: 
-  Maxhp: 20
+  Maxhp: 60
   speed: 25
   chasespeed: 35
-  atk: 5
+  atk: 25
   atk_range: 0
   atkdelay: 3
   detectHalfExtents: {x: 200, y: 30, z: 20}

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5f2288420f19d54ea1c77da3bbe37eb, type: 3}
   m_Name: WeaponStatus_Machete
   m_EditorClassIdentifier: Assembly-CSharp::WeaponStatus
-  attack: 10
+  attack: 25
   attackSpeed: 0.5
   attackRange: 2
   executionRange: 17

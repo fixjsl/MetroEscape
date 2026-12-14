@@ -10923,7 +10923,7 @@ PrefabInstance:
       objectReference: {fileID: 11400000, guid: 9600646672be4d84c863ea6673ada15f, type: 2}
     - target: {fileID: 6821396560673209839, guid: d0974791ee6b25f4380e16c0bdb3a190, type: 3}
       propertyPath: status.Maxhp
-      value: 30
+      value: 100
       objectReference: {fileID: 0}
     - target: {fileID: 6821396560673209839, guid: d0974791ee6b25f4380e16c0bdb3a190, type: 3}
       propertyPath: startItemCount

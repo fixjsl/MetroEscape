@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: Bear
   m_EditorClassIdentifier: Assembly-CSharp::MonsterStatus
   Name: "\uD749\uD3ED\uD55C \uACF0"
-  Maxhp: 30
+  Maxhp: 500
   speed: 40
   chasespeed: 70
-  atk: 14
+  atk: 40
   atk_range: 10
   atkdelay: 6
   detectHalfExtents: {x: 0, y: 0, z: 0}

@@ -1308,3 +1308,36 @@ public class ItemWeightUnitTests
         Assert.IsEmpty(wrong, "g 단위로 보이는 무게: " + string.Join(", ", wrong));
     }
 }
+
+// 전투 수치 단위 (2026-12-14 결정): 플레이어 HP 100, 늑대 HP 60·공격 25, 곰 HP 500·공격 40, 무기 공격 25~40 (등급 하·중·상·최상)
+public class CombatScaleTests
+{
+    static T Load<T>(string path) where T : UnityEngine.Object => AssetDatabase.LoadAssetAtPath<T>(path);
+
+    [TestCase("Assets/Data/Monster/Wolf.asset", 60f, 25f)]
+    [TestCase("Assets/Data/Monster/Bear.asset", 500f, 40f)]
+    public void 적_HP와_공격력(string path, float hp, float atk)
+    {
+        var s = Load<MonsterStatus>(path);
+        Assert.AreEqual(hp, s.Maxhp);
+        Assert.AreEqual(atk, s.atk);
+    }
+
+    [Test]
+    public void 무기_공격력은_25에서_40_등급_순서대로()
+    {
+        float Atk(string n) => Load<WeaponStatus>($"Assets/Data/Weapon/WeaponStatus_{n}.asset").attack;
+        Assert.AreEqual(25f, Atk("Machete"));   // 하
+        Assert.AreEqual(30f, Atk("Spear"));     // 중
+        Assert.AreEqual(35f, Atk("Axe"));       // 상
+        Assert.AreEqual(40f, Atk("Hammer"));    // 최상
+    }
+
+    [Test]
+    public void 게임플레이_플레이어_HP는_100()
+    {
+        var rig = Load<GameObject>("Assets/Prefabs/Core/GameplayRig.prefab");
+        var player = rig.GetComponentInChildren<PlayerStateMachine>(true);
+        Assert.AreEqual(100, player.status.Maxhp);
+    }
+}
