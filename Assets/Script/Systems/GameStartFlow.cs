@@ -24,9 +24,13 @@ public class GameStartFlow : SingletonBehaviour<GameStartFlow>
         nextButton.onClick.AddListener(OnNext);
     }
 
-    void Start()
+    IEnumerator Start()
     {
-        if (SaveSystem.Loaded != null) { StartCoroutine(ContinueRoutine(SaveSystem.Loaded)); return; }   // 이어하기는 설명·시작 무기 없이
+        // 메뉴에서 들어오면 이 씬이 먼저 올라오고 플레이어(GameplayRig)는 그 뒤에 생김 → 플레이어가 생기고 자기 Start까지 돈 뒤에 시작
+        while (PlayerStateMachine.Instance == null || SceneFlow.IsBusy) yield return null;
+        yield return null;
+
+        if (SaveSystem.Loaded != null) { yield return ContinueRoutine(SaveSystem.Loaded); yield break; }   // 이어하기는 설명·시작 무기 없이
         Time.timeScale = 0f;
         PlayerStateMachine.Instance.SetMovementLocked(true);
 
