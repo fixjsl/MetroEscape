@@ -715,6 +715,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterSpawnPoint
   prefab: {fileID: 696338981353491152, guid: 6423f4f66b256e14e88cb426c40c58e3, type: 3}
+  spawnTime: 0
 --- !u!1 &76183382
 GameObject:
   m_ObjectHideFlags: 0
@@ -6700,6 +6701,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterSpawnPoint
   prefab: {fileID: 696338981353491152, guid: 6423f4f66b256e14e88cb426c40c58e3, type: 3}
+  spawnTime: 0
 --- !u!4 &489283682 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 52cd5ce76add28d41afc14be88df0d0d, type: 3}
@@ -11168,9 +11170,9 @@ RectTransform:
   - {fileID: 1897233331}
   m_Father: {fileID: 1388879791}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 150, y: -50}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &775085969
@@ -12179,6 +12181,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterSpawnPoint
   prefab: {fileID: 696338981353491152, guid: 6423f4f66b256e14e88cb426c40c58e3, type: 3}
+  spawnTime: 0
 --- !u!1 &831253670
 GameObject:
   m_ObjectHideFlags: 0
@@ -20099,6 +20102,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterSpawnPoint
   prefab: {fileID: 696338981353491152, guid: 6423f4f66b256e14e88cb426c40c58e3, type: 3}
+  spawnTime: 0
 --- !u!1 &1133669968
 GameObject:
   m_ObjectHideFlags: 0
@@ -25581,9 +25585,9 @@ RectTransform:
   - {fileID: 388201331}
   m_Father: {fileID: 984144904}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 51.995, y: -106.89173}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 103.99, y: 30.166}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1546182269
@@ -26070,7 +26074,7 @@ RectTransform:
   m_Father: {fileID: 13163013}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 20, y: 20}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -26390,7 +26394,7 @@ PrefabInstance:
       objectReference: {fileID: 1159012779}
     - target: {fileID: 813135609898386375, guid: d0974791ee6b25f4380e16c0bdb3a190, type: 3}
       propertyPath: m_VersionIndex
-      value: 2723
+      value: 2729
       objectReference: {fileID: 0}
     - target: {fileID: 2083305000611646828, guid: d0974791ee6b25f4380e16c0bdb3a190, type: 3}
       propertyPath: m_Size.x
@@ -27425,9 +27429,9 @@ RectTransform:
   - {fileID: 719941226}
   m_Father: {fileID: 984144904}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 51.995, y: -76.573654}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 103.99, y: 30.221}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1631821951
@@ -29916,6 +29920,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterSpawnPoint
   prefab: {fileID: 696338981353491152, guid: 6423f4f66b256e14e88cb426c40c58e3, type: 3}
+  spawnTime: 0
 --- !u!1 &1752753881
 GameObject:
   m_ObjectHideFlags: 0
@@ -30456,9 +30461,9 @@ RectTransform:
   - {fileID: 378391975}
   m_Father: {fileID: 984144904}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 51.995, y: -15.4595}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 103.99, y: 30.919}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1781651268
@@ -32101,6 +32106,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterSpawnPoint
   prefab: {fileID: 696338981353491152, guid: 6423f4f66b256e14e88cb426c40c58e3, type: 3}
+  spawnTime: 0
 --- !u!1 &1897233330
 GameObject:
   m_ObjectHideFlags: 0
@@ -32281,9 +32287,9 @@ RectTransform:
   - {fileID: 1674723439}
   m_Father: {fileID: 1388879791}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 50, y: -50}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1912456719
@@ -33184,7 +33190,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 35978710}
-  offset: {x: 0, y: 21, z: -95.8}
+  offset: {x: 0, y: 39.2, z: -95.8}
   followInertia: 0.5
   catchUpSpeed: 1.5
   snapDistance: 100
@@ -33558,9 +33564,9 @@ RectTransform:
   - {fileID: 1840754637}
   m_Father: {fileID: 984144904}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 51.995, y: -46.19108}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 103.99, y: 30.295}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2004250377
@@ -34833,7 +34839,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!114 &2130096868
 MonoBehaviour:
   m_ObjectHideFlags: 0

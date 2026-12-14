@@ -30,6 +30,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     [SerializeField] private AudioSource bgmSource;
     [SerializeField] private AudioSource sfxSource;
     [SerializeField] private AudioSource ambientSource;
+    [SerializeField] private float nightMonsterPower = 1f;   // 밤 몬스터 능력치 배율 (HP·공격력). 미정이라 1 = 강화 없음
 
 
 
@@ -43,6 +44,8 @@ public class GameManager : SingletonBehaviour<GameManager>
         if (Instance != this) return;
         audio = new GameAudio(audioMixer,bgmSource,sfxSource,ambientSource);
         clock = new GameClock();
+        clock.ChangeNight += night => MonsterManager.SetNight(night, nightMonsterPower);
+        MonsterManager.SetNight(clock.IsNight, nightMonsterPower);
         settings = new GameSetting(audio);
     }
 
@@ -55,6 +58,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     private void Update()
     {
         clock.Tick();
+        MonsterManager.Tick(Time.deltaTime);
     }
 
 }

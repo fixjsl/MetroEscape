@@ -80,5 +80,14 @@ public class ContainerUI : UIPanel<ContainerUI>, IContainerWindow
             activeSlots.Add(slot);
         }
     }
+    // 인벤토리 칸을 클릭하면 InventoryUI가 부름. 창고(넣기 가능)가 열려 있을 때만 넣음
+    public bool TryDeposit(ItemBase item, int count)
+    {
+        if (!IsOpen || currentContents == null || !currentContents.AllowDeposit) return false;
+        if (currentContents.PutFrom(PlayerStateMachine.Instance.inventory, item, count) <= 0) return false;
+        InventoryUI.Instance.HideContextMenu();
+        return true;
+    }
+
     public void CloseKeepingInventory() { keepInventoryOnClose = true; Close(); }
 }

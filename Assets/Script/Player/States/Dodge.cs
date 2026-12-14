@@ -6,14 +6,12 @@ namespace PlayerStates
 {
     public class Dodge : PlayerState
     {
-        private float cooltime;
         private float lastTime;
 
         private Vector3 dodgeVelocity;
 
         public Dodge(PlayerStateMachine stateMachine) : base(stateMachine)
         {
-            cooltime = player.status.DodgeCooldown;
             lastTime = -99f;
             isBlock = true;
         }
@@ -21,8 +19,9 @@ namespace PlayerStates
         public override bool CanEnter()
         {
             if (player.status.isTired) return false;
-            return Time.time >= lastTime + cooltime && player.status.Stamina >= player.status.DodgeCost;
+            return Time.time >= lastTime + Cooldown(player.status.DodgeCooldown, player.armor.Get(ArmorEffect.DodgeCooldown)) && player.status.Stamina >= player.status.DodgeCost;
         }
+        public static float Cooldown(float baseCooldown, float reduction) => baseCooldown * (1f - Mathf.Clamp01(reduction));
         public override StateType BufferKey => StateType.Dodge;
         public override void EnterFromBuffer()
         {

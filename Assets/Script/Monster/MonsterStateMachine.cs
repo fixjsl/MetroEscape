@@ -95,6 +95,8 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     {
 
         status = Instantiate(status);
+        baseMaxhp = status.Maxhp;
+        baseAtk = status.atk;
         IsReturningFromAttack = false;
         status.Hp = status.Maxhp;
         Rb = GetComponent<Rigidbody>();
@@ -129,7 +131,9 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     {
         if (!(ActiveState is Die)) effects.Tick(Time.deltaTime);
         if (!IsFrozen) ActiveState?.LogicUpdate();
-        detection?.Tick();   // 예전 코루틴처럼 Freeze 중에도 돎
+        // 처형당하는 중(Freeze)엔 감지를 멈춤: 플레이어가 Dodge 레이어라 놓친 걸로 처리돼 게이지가 줄고 타깃을 잃어서,
+        // 처형이 끝나도 전투로 안 돌아오고 기습 처형이 또 됐음
+        if (!IsFrozen) detection?.Tick();
         RaiseCried();
         UpdatePlayerPassThrough();
     }
@@ -208,7 +212,12 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     }
 
     // 기습 가능: 아직 발각 전 (광원 Off 조건은 플레이어 쪽에서 봄). 보스는 기습 불가
-    public virtual bool CanBeExecuted() => status.detection_gauge < MaxDetectionGauge;
+    // 기습(발각 전 처형)은 적이 아직 모를 때만: 게이지 100 미만 + 전투 상태가 아님
+    // (전투 중에도 빛·소리가 없으면 게이지가 줄어서, 전투 중인 적이 다시 기습 대상이 됐음)
+    public virtual bool CanBeExecuted() => status.detection_gauge < MaxDetectionGauge && !IsInCombatState;
+    public bool IsInCombatState => IsCombatState(ActiveState);
+    public static bool IsCombatState(MonsterState s) =>
+        s is Battle || s is MonsterStates.Attack || s is Chase || s is MonsterStates.Hit || s is Stun;
 
     public void SetTarget(PlayerStateMachine target)
     {
@@ -238,8 +247,19 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
         float targetY = dirToPlayer > 0 ? 90f : 270f;
         Rb.rotation = Quaternion.Euler(0, targetY, 0);
     }
+    // 밤 강화: 최대 HP·공격력에 배율 (낮이면 1 = 원래 값). HP는 비율을 유지해서 늘고 줆
+    float baseMaxhp, baseAtk;
+    public void ApplyPower(float k)
+    {
+        float ratio = status.Maxhp > 0 ? status.Hp / status.Maxhp : 1f;
+        status.Maxhp = baseMaxhp * k;
+        status.atk = baseAtk * k;
+        if (status.Hp > 0) status.Hp = status.Maxhp * ratio;   // 죽은 몬스터는 그대로 (살아나면 안 됨)
+    }
+
     public void CycleRespawn()
     {
+        ApplyPower(MonsterManager.Power);   // 밤에 새로 나온 몬스터도 강함
         gameObject.SetActive(true);
         enabled = true;
 

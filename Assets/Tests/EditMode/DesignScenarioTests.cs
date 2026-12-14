@@ -1336,11 +1336,547 @@ public class CombatScaleTests
         Assert.AreEqual(40f, Atk("Hammer"));    // 최상
     }
 
+    // 처형 데미지 = 공격력 × 처형 배율. 중식도는 기습 특화라 배율이 제일 높음 (늑대를 처형 한 번에 잡음)
+    [TestCase("Machete", 3f)]
+    [TestCase("Hammer", 2.5f)]
+    [TestCase("Spear", 2f)]
+    [TestCase("Axe", 2f)]
+    public void 무기별_처형_배율(string n, float m)
+    {
+        Assert.AreEqual(m, Load<WeaponStatus>($"Assets/Data/Weapon/WeaponStatus_{n}.asset").execution_m);
+    }
+
+    [TestCase("Machete")]
+    [TestCase("Hammer")]
+    [TestCase("Spear")]
+    [TestCase("Axe")]
+    public void 모든_무기는_늑대를_처형_한번에_잡음(string n)
+    {
+        var w = Load<WeaponStatus>($"Assets/Data/Weapon/WeaponStatus_{n}.asset");
+        Assert.GreaterOrEqual(w.attack * w.execution_m, Load<MonsterStatus>("Assets/Data/Monster/Wolf.asset").Maxhp);
+    }
+
     [Test]
     public void 게임플레이_플레이어_HP는_100()
     {
         var rig = Load<GameObject>("Assets/Prefabs/Core/GameplayRig.prefab");
         var player = rig.GetComponentInChildren<PlayerStateMachine>(true);
         Assert.AreEqual(100, player.status.Maxhp);
+    }
+}
+
+// 방어구 4부위: 방어력(고정값)·데미지 감소(비율), 내구도, 갈림길 한쪽만, 재료로 업그레이드·수리
+public class ArmorTests : ItemTestBase
+{
+    Inventory bag;
+    ItemBase iron;
+
+    [SetUp]
+    public void MakeBag()
+    {
+        iron = NewItem(900, 99, 0.1f);
+        UseItems(iron);
+        bag = new Inventory(status);
+    }
+
+    static ArmorNode Node(float defense, params (ArmorEffect e, float v)[] effects)
+    {
+        var n = new ArmorNode { defense = defense };
+        foreach (var (e, v) in effects) n.effects.Add(new ArmorEffectValue { effect = e, value = v });
+        return n;
+    }
+
+    ArmorPartTree Tree(ArmorPart part, float maxDur = 0f, float loss = 0f, int cost = 0)
+    {
+        var t = ScriptableObject.CreateInstance<ArmorPartTree>();
+        created.Add(t);
+        t.part = part; t.maxDurability = maxDur; t.durabilityLossPerHit = loss;
+        t.start = Node(1f);
+        t.branchA = Node(2f, (ArmorEffect.DamageReduction, 0.5f), (ArmorEffect.MoveSpeed, -0.2f));
+        t.branchB = Node(2f, (ArmorEffect.MoveSpeed, 0.2f));
+        t.final = Node(3f);
+        if (cost > 0)
+            foreach (var n in new[] { t.branchA, t.branchB, t.final })
+                n.cost.Add(new RecipeSO.Ingredient { item = iron, amount = cost });
+        t.repairCost.Add(new RecipeSO.Ingredient { item = iron, amount = 1 });
+        return t;
+    }
+
+    [Test]
+    public void 방어력은_빼고_데미지_감소는_비율_최소_1()
+    {
+        Assert.AreEqual(15f, PlayerArmor.Reduce(25f, 5f, 0.25f), 1e-4f);   // (25 − 5) × 0.75
+        Assert.AreEqual(1f, PlayerArmor.Reduce(25f, 100f, 0f), 1e-4f);     // 방어력이 더 커도 최소 1
+        Assert.AreEqual(0.5f, PlayerArmor.Reduce(0.5f, 3f, 0f), 1e-4f);    // 원래 1보다 작으면 그대로
+    }
+
+    [Test]
+    public void 처음엔_시작_노드만_열려_있음()
+    {
+        var armor = new PlayerArmor(new[] { Tree(ArmorPart.Torso), Tree(ArmorPart.Leg) });
+        Assert.AreEqual(2f, armor.Defense);
+        Assert.AreEqual(0f, armor.Get(ArmorEffect.DamageReduction));
+    }
+
+    [Test]
+    public void 갈림길은_한쪽만_고르고_마지막까지_열림()
+    {
+        var armor = new PlayerArmor(new[] { Tree(ArmorPart.Torso) });
+        Assert.IsTrue(armor.Upgrade(ArmorPart.Torso, PlayerArmor.Branch.A, bag));
+        Assert.AreEqual(0.5f, armor.Get(ArmorEffect.DamageReduction));
+        Assert.AreEqual(-0.2f, armor.Get(ArmorEffect.MoveSpeed), 1e-4f);
+        Assert.IsTrue(armor.Upgrade(ArmorPart.Torso, PlayerArmor.Branch.B, bag));   // 갈림길 다음은 마지막 (B를 골라도 마지막)
+        Assert.AreEqual(PlayerArmor.Branch.A, armor.GetPart(ArmorPart.Torso).branch);   // 되돌리기 없음
+        Assert.AreEqual(6f, armor.Defense);                                         // 1 + 2 + 3
+        Assert.IsFalse(armor.Upgrade(ArmorPart.Torso, PlayerArmor.Branch.A, bag));  // 끝
+    }
+
+    [Test]
+    public void 일자_트리는_B를_고를_수_없음()
+    {
+        var head = Tree(ArmorPart.Head);
+        head.hasBranch = false;
+        var armor = new PlayerArmor(new[] { head });
+        Assert.IsFalse(armor.Upgrade(ArmorPart.Head, PlayerArmor.Branch.B, bag));
+        Assert.IsTrue(armor.Upgrade(ArmorPart.Head, PlayerArmor.Branch.A, bag));
+    }
+
+    [Test]
+    public void 재료가_없으면_업그레이드_안_되고_있으면_소모()
+    {
+        var armor = new PlayerArmor(new[] { Tree(ArmorPart.Arm, cost: 3) });
+        Assert.IsFalse(armor.Upgrade(ArmorPart.Arm, PlayerArmor.Branch.A, bag));
+        bag.AddItem(iron, 3);
+        Assert.IsTrue(armor.Upgrade(ArmorPart.Arm, PlayerArmor.Branch.A, bag));
+        Assert.IsFalse(bag.slots.ContainsKey(iron.itemcode));
+    }
+
+    [Test]
+    public void 맞으면_모든_부위가_닳고_0이면_효과_없음_수리하면_돌아옴()
+    {
+        var armor = new PlayerArmor(new[] { Tree(ArmorPart.Torso, maxDur: 10f, loss: 5f), Tree(ArmorPart.Leg, maxDur: 10f, loss: 5f) });
+        armor.ApplyDefense(10f);
+        Assert.AreEqual(5f, armor.GetPart(ArmorPart.Leg).durability);
+        armor.ApplyDefense(10f);
+        Assert.AreEqual(0f, armor.Defense);                    // 둘 다 0 → 방어력도 없음
+        Assert.AreEqual(10f, armor.ApplyDefense(10f));
+        bag.AddItem(iron, 1);
+        Assert.IsTrue(armor.Repair(ArmorPart.Torso, bag));
+        Assert.AreEqual(1f, armor.Defense);
+    }
+
+    [Test]
+    public void 최대_내구도_0은_미정이라_안_닳음()
+    {
+        var armor = new PlayerArmor(new[] { Tree(ArmorPart.Torso, maxDur: 0f, loss: 5f) });
+        armor.ApplyDefense(10f);
+        Assert.AreEqual(1f, armor.Defense);
+    }
+
+    [Test]
+    public void 상체_이동_속도는_플레이어_속도에_곱해짐()
+    {
+        var armor = new PlayerArmor(new[] { Tree(ArmorPart.Torso) }, status);
+        armor.Upgrade(ArmorPart.Torso, PlayerArmor.Branch.B, bag);   // 가벼움 +20%
+        Assert.AreEqual(1.2f, status.SpeedMultiplier, 1e-4f);
+    }
+
+    [Test]
+    public void 패링_회피_중엔_방어구가_안_닳음()
+    {
+        PlayerState S<T>() => (PlayerState)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(T));
+        Assert.IsFalse(PlayerStateMachine.ArmorTakesHit(S<PlayerStates.Parry>()));
+        Assert.IsFalse(PlayerStateMachine.ArmorTakesHit(S<PlayerStates.Dodge>()));
+        Assert.IsTrue(PlayerStateMachine.ArmorTakesHit(S<PlayerStates.Guard>()));
+    }
+
+    [Test]
+    public void 효과_계산()
+    {
+        Assert.AreEqual(1.3f, PlayerStates.Hit.HitAnimSpeed(0.3f), 1e-4f);          // 강인도
+        Assert.AreEqual(7f, MonsterWeapon.ResistedChance(10f, 0.3f), 1e-4f);       // 출혈 저항
+        Assert.AreEqual(1.6f, PlayerStates.Dodge.Cooldown(2f, 0.2f), 1e-4f);       // 회피 쿨타임
+    }
+
+    [Test]
+    public void 방어구_에셋_4부위가_플레이어에_연결됨()
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Idle.prefab");
+        var p = new SerializedObject(go.GetComponent<PlayerStateMachine>()).FindProperty("armorTrees");
+        var parts = new System.Collections.Generic.HashSet<ArmorPart>();
+        for (int i = 0; i < p.arraySize; i++)
+        {
+            var t = p.GetArrayElementAtIndex(i).objectReferenceValue as ArmorPartTree;
+            Assert.IsNotNull(t, i + "번 비어 있음");
+            parts.Add(t.part);
+        }
+        Assert.AreEqual(4, parts.Count);
+        Assert.IsFalse(AssetDatabase.LoadAssetAtPath<ArmorPartTree>("Assets/Data/Armor/ArmorHead.asset").hasBranch, "머리는 갈림길 없음");
+    }
+}
+
+// 공격속도: 무기 배율 + 방어구 보너스 (최대 1.8). 높을수록 콤보 구간이 빨리 열리고 3타 후 대기가 짧아짐
+public class AttackSpeedTests
+{
+    [Test]
+    public void 공격속도는_최대_1_8()
+    {
+        Assert.AreEqual(1.3f, PlayerCombat.AttackSpeed(1f, 0.3f), 1e-4f);
+        Assert.AreEqual(PlayerCombat.MaxAttackSpeed, PlayerCombat.AttackSpeed(1.5f, 0.6f), 1e-4f);
+    }
+
+    [Test]
+    public void 공격속도가_높을수록_콤보_구간이_빨리_열림()
+    {
+        Assert.IsFalse(PlayerStates.Attack.ShouldOpenWindow(0.5f, 0.9f, 1f));
+        Assert.IsTrue(PlayerStates.Attack.ShouldOpenWindow(0.5f, 0.9f, 1.8f));   // 0.9 ÷ 1.8 = 0.5
+        Assert.AreEqual(0.5f, PlayerCombat.Scaled(0.9f, 1.8f), 1e-4f);
+    }
+
+    // 콤보 구간은 그 타 모션이 끝나기 전에 열려야 함 (애니메이터 상태 속도까지 반영: attack1은 1.5배)
+    [Test]
+    public void 콤보_구간은_모션이_끝나기_전에_열림()
+    {
+        var anim = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Idle.prefab").GetComponent<Animator>();
+        var ctrl = (UnityEditor.Animations.AnimatorController)anim.runtimeAnimatorController;
+        var speeds = new float[3];
+        foreach (var layer in ctrl.layers)
+            foreach (var st in layer.stateMachine.states)
+                for (int i = 0; i < 3; i++) if (st.state.name == "attack" + (i + 1)) speeds[i] = st.state.speed;
+        foreach (var g in AssetDatabase.FindAssets("t:WeaponStatus"))
+        {
+            var w = AssetDatabase.LoadAssetAtPath<WeaponStatus>(AssetDatabase.GUIDToAssetPath(g));
+            var list = new System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<AnimationClip, AnimationClip>>();
+            w.WeaponAnimations.GetOverrides(list);
+            foreach (var kv in list)
+                for (int i = 0; i < 3; i++)
+                {
+                    if (kv.Key.name != "atk" + (i + 1)) continue;
+                    var finish = AnimationUtility.GetAnimationEvents(kv.Value ?? kv.Key).FirstOrDefault(e => e.functionName == "OnAnimationFinishedAt");
+                    Assert.IsNotNull(finish, $"{w.name} {i + 1}타 끝 이벤트 없음");
+                    Assert.Less(w.comboDelay[i], finish.time / speeds[i], $"{w.name} {i + 1}타: 콤보 구간이 모션 끝보다 늦게 열림");
+                }
+        }
+    }
+
+    [Test]
+    public void 무기마다_콤보_시점_3개와_공격속도_1()
+    {
+        foreach (var g in AssetDatabase.FindAssets("t:WeaponStatus"))
+        {
+            var w = AssetDatabase.LoadAssetAtPath<WeaponStatus>(AssetDatabase.GUIDToAssetPath(g));
+            Assert.AreEqual(3, w.comboDelay.Length, w.name);
+            foreach (var d in w.comboDelay) Assert.Greater(d, 0f, w.name);
+            Assert.Greater(w.attackSpeed, 0f, w.name);
+        }
+    }
+}
+
+// 플레이어 애니메이션 이벤트는 모두 받는 함수가 있어야 함 (없으면 "has no receiver" 에러)
+public class PlayerAnimEventReceiverTests
+{
+    [Test]
+    public void 플레이어_클립_이벤트마다_받는_함수가_있음()
+    {
+        var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Idle.prefab");
+        var methods = new System.Collections.Generic.HashSet<string>(
+            go.GetComponents<MonoBehaviour>().Where(m => m != null)
+              .SelectMany(m => m.GetType().GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic))
+              .Select(m => m.Name));
+
+        var clips = new System.Collections.Generic.HashSet<AnimationClip>(go.GetComponent<Animator>().runtimeAnimatorController.animationClips);
+        foreach (var g in AssetDatabase.FindAssets("t:WeaponStatus"))
+        {
+            var w = AssetDatabase.LoadAssetAtPath<WeaponStatus>(AssetDatabase.GUIDToAssetPath(g));
+            if (w.WeaponAnimations != null) foreach (var c in w.WeaponAnimations.animationClips) clips.Add(c);
+        }
+
+        var missing = clips.Where(c => c != null)
+            .SelectMany(c => AnimationUtility.GetAnimationEvents(c).Select(e => (c.name, e.functionName)))
+            .Where(x => !methods.Contains(x.functionName))
+            .Select(x => $"{x.name}: {x.functionName}").Distinct().ToList();
+        Assert.IsEmpty(missing, "받는 함수 없는 이벤트: " + string.Join(", ", missing));
+    }
+}
+
+// 기습은 적이 아직 모를 때만. 전투 상태면 게이지가 낮아져도 기습 불가 (처형이 계속 되던 버그)
+public class AmbushCombatStateTests
+{
+    static MonsterStates.MonsterState S<T>() => (MonsterStates.MonsterState)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(T));
+
+    [Test]
+    public void 전투_상태면_기습_불가()
+    {
+        Assert.IsTrue(MonsterStateMachine.IsCombatState(S<MonsterStates.Battle>()));
+        Assert.IsTrue(MonsterStateMachine.IsCombatState(S<MonsterStates.Attack>()));
+        Assert.IsTrue(MonsterStateMachine.IsCombatState(S<MonsterStates.Chase>()));
+        Assert.IsTrue(MonsterStateMachine.IsCombatState(S<MonsterStates.Hit>()));
+        Assert.IsTrue(MonsterStateMachine.IsCombatState(S<MonsterStates.Stun>()));
+    }
+
+    [Test]
+    public void 대기_순찰_복귀는_기습_가능_상태()
+    {
+        Assert.IsFalse(MonsterStateMachine.IsCombatState(S<MonsterStates.Idle>()));
+        Assert.IsFalse(MonsterStateMachine.IsCombatState(S<MonsterStates.Move>()));
+        Assert.IsFalse(MonsterStateMachine.IsCombatState(S<MonsterStates.Return>()));
+    }
+}
+
+// 밤 (20:00 ~ 07:00): 밤 판정·밤 전용 스폰포인트·밤 강화
+public class NightTests
+{
+    [Test]
+    public void 밤_판정_경계()
+    {
+        Assert.IsFalse(GameClock.IsNightHour(19));
+        Assert.IsTrue(GameClock.IsNightHour(20));
+        Assert.IsTrue(GameClock.IsNightHour(6));
+        Assert.IsFalse(GameClock.IsNightHour(7));
+    }
+
+    [Test]
+    public void 게임은_1일_8시_낮에_시작()
+    {
+        var c = new GameClock();
+        Assert.IsFalse(c.IsNight, "시작 전 기본 시각이 밤");
+        c.Restart();
+        Assert.AreEqual(1, c.Day);
+        Assert.AreEqual(8, c.Hour);
+        Assert.AreEqual(0, c.Minute);
+        Assert.IsFalse(c.IsNight);
+    }
+
+    [Test]
+    public void 밤_시간이_기획과_같음()
+    {
+        Assert.AreEqual(20, GameClock.NightStart);
+        Assert.AreEqual(7, GameClock.NightEnd);
+    }
+
+    [Test]
+    public void 밤_바뀜_이벤트는_20시와_7시에_한번씩()
+    {
+        var c = new GameClock();
+        var got = new System.Collections.Generic.List<bool>();
+        c.ChangeNight += n => got.Add(n);
+        c.Restart();
+        c.Set(1, 19, 59);
+        got.Clear();
+        for (int i = 0; i < 60 * 12; i++) c.Tick(2.5f);   // 19:59 → 07:59
+        CollectionAssert.AreEqual(new[] { true, false }, got);
+    }
+
+    [Test]
+    public void 밤_전용_포인트는_낮에_안나옴()
+    {
+        Assert.IsTrue(MonsterSpawnPoint.ActiveAt(SpawnTime.Always, false));
+        Assert.IsTrue(MonsterSpawnPoint.ActiveAt(SpawnTime.Always, true));
+        Assert.IsFalse(MonsterSpawnPoint.ActiveAt(SpawnTime.NightOnly, false));
+        Assert.IsTrue(MonsterSpawnPoint.ActiveAt(SpawnTime.NightOnly, true));
+    }
+
+    static MonsterStateMachine MakeMonster(float hp, float atk)
+    {
+        var go = new GameObject("m");
+        go.SetActive(false);
+        var m = go.AddComponent<MonsterStateMachine>();
+        var s = ScriptableObject.CreateInstance<MonsterStatus>();
+        s.Maxhp = hp; s.atk = atk;
+        m.status = s;
+        typeof(MonsterStateMachine).GetField("baseMaxhp", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(m, hp);
+        typeof(MonsterStateMachine).GetField("baseAtk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(m, atk);
+        s.Hp = hp;
+        return m;
+    }
+
+    [Test]
+    public void 밤_강화는_HP_비율을_유지하고_낮엔_원래_비율만큼_줄어듦()
+    {
+        var m = MakeMonster(60, 25);
+        m.status.Hp = 30;                 // 절반
+        m.ApplyPower(1.5f);               // 밤
+        Assert.AreEqual(90, m.status.Maxhp, 0.001f);
+        Assert.AreEqual(45, m.status.Hp, 0.001f);
+        Assert.AreEqual(37.5f, m.status.atk, 0.001f);
+        m.status.Hp = 18;                 // 밤에 더 맞음 (20%)
+        m.ApplyPower(1f);                 // 낮
+        Assert.AreEqual(60, m.status.Maxhp, 0.001f);
+        Assert.AreEqual(12, m.status.Hp, 0.001f);
+        Assert.AreEqual(25, m.status.atk, 0.001f);
+        UnityEngine.Object.DestroyImmediate(m.gameObject);
+    }
+
+    [Test]
+    public void 죽은_몬스터는_밤_강화로_안살아남()
+    {
+        var m = MakeMonster(60, 25);
+        m.status.Hp = 0;
+        m.ApplyPower(1.5f);
+        Assert.AreEqual(0, m.status.Hp);
+        UnityEngine.Object.DestroyImmediate(m.gameObject);
+    }
+}
+
+// 쉼터: 쉬는 동안 시간 배속, 게임 1분마다 HP 회복, 일어나면 원래대로
+public class RestSpotTests
+{
+    static (RestSpot spot, PlayerStateMachine p, GameObject a, GameObject b) Make(float hp, int maxhp)
+    {
+        var a = new GameObject("rest"); a.SetActive(false);
+        var spot = a.AddComponent<RestSpot>();
+        var b = new GameObject("player"); b.SetActive(false);
+        var p = b.AddComponent<PlayerStateMachine>();
+        p.status.Maxhp = maxhp;
+        p.status.Hp = hp;
+        return (spot, p, a, b);
+    }
+
+    [Test]
+    public void 배속이면_시계가_그만큼_빨리_감()
+    {
+        var c = new GameClock();
+        c.Restart();
+        c.Speed = 10f;
+        for (int i = 0; i < 10; i++) c.Tick(0.25f);   // 실제 2.5초 = 원래 1분, 10배면 10분
+        Assert.AreEqual(10, c.Minute);
+    }
+
+    [Test]
+    public void 쉬는_동안_1분마다_HP가_차고_최대를_안넘음()
+    {
+        var (spot, p, a, b) = Make(97, 100);
+        try
+        {
+            var c = new GameClock();
+            c.Restart();
+            spot.StartRest(c, p);
+            Assert.IsTrue(spot.IsResting);
+            Assert.AreEqual(10f, c.Speed);
+            c.Tick(0.25f);                            // 1분
+            Assert.AreEqual(98f, p.status.Hp, 0.001f);
+            for (int i = 0; i < 10; i++) c.Tick(0.25f);
+            Assert.AreEqual(100f, p.status.Hp, 0.001f);
+        }
+        finally { UnityEngine.Object.DestroyImmediate(a); UnityEngine.Object.DestroyImmediate(b); }
+    }
+
+    [Test]
+    public void 일어나면_배속이_1로_돌아오고_회복이_멈춤()
+    {
+        var (spot, p, a, b) = Make(50, 100);
+        try
+        {
+            var c = new GameClock();
+            c.Restart();
+            spot.StartRest(c, p);
+            spot.StopRest();
+            Assert.IsFalse(spot.IsResting);
+            Assert.AreEqual(1f, c.Speed);
+            c.Tick(2.5f);
+            Assert.AreEqual(50f, p.status.Hp, 0.001f);
+        }
+        finally { UnityEngine.Object.DestroyImmediate(a); UnityEngine.Object.DestroyImmediate(b); }
+    }
+
+    [Test]
+    public void 움직이거나_입력하거나_맞으면_일어남()
+    {
+        Assert.IsFalse(RestSpot.ShouldWakeUp(0f, StateType.None, 50, 50));
+        Assert.IsTrue(RestSpot.ShouldWakeUp(1f, StateType.None, 50, 50));
+        Assert.IsTrue(RestSpot.ShouldWakeUp(0f, StateType.Attack, 50, 50));
+        Assert.IsTrue(RestSpot.ShouldWakeUp(0f, StateType.None, 40, 50));
+    }
+}
+
+// 창고 = 넣기가 켜진 상자. 같은 아이템은 합치고, 칸 수(인벤토리처럼 최대 묶음 기준)를 넘지 않음
+public class StorageTests : ItemTestBase
+{
+    ContainerObject MakeStorage(bool allowDeposit, int maxSlots)
+    {
+        var go = new GameObject("storage"); go.SetActive(false);
+        var c = go.AddComponent<ContainerObject>();
+        var so = new SerializedObject(c);
+        so.FindProperty("allowDeposit").boolValue = allowDeposit;
+        so.FindProperty("maxSlots").intValue = maxSlots;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        created.Add(go);
+        return c;
+    }
+
+    [Test]
+    public void 창고에_넣으면_인벤토리에서_빠지고_같은_아이템은_합쳐짐()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        UseItems(meat);
+        status.maxSlots = 10;
+        var inv = new Inventory(status);
+        inv.AddItem(meat, 8);
+        var box = MakeStorage(true, 0);
+
+        Assert.AreEqual(3, box.PutFrom(inv, meat, 3));
+        Assert.AreEqual(2, box.PutFrom(inv, meat, 2));
+        Assert.AreEqual(1, box.Contents.Count);
+        Assert.AreEqual(5, box.Contents[0].count);
+        Assert.AreEqual(3, inv.slots[meat.itemcode]);
+        Assert.AreEqual(0.3f, inv.currentWeight, 0.001f);
+    }
+
+    [Test]
+    public void 일반_상자에는_못_넣음()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        UseItems(meat);
+        var inv = new Inventory(status);
+        inv.AddItem(meat, 2);
+        var box = MakeStorage(false, 0);
+        Assert.AreEqual(0, box.PutFrom(inv, meat, 2));
+        Assert.AreEqual(2, inv.slots[meat.itemcode]);
+    }
+
+    [Test]
+    public void 칸_수를_넘게는_못_넣음()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        var hose = NewItem(2, 1, 0.5f);
+        UseItems(meat, hose);
+        status.maxSlots = 10;
+        var inv = new Inventory(status);
+        inv.AddItem(meat, 12);
+        inv.AddItem(hose, 2);
+        var box = MakeStorage(true, 2);
+
+        Assert.AreEqual(10, box.PutFrom(inv, meat, 12));   // 5 + 5 = 2칸, 남은 2개는 못 넣음
+        Assert.AreEqual(0, box.PutFrom(inv, hose, 1));
+        Assert.AreEqual(2, inv.slots[meat.itemcode]);
+        Assert.AreEqual(2, inv.slots[hose.itemcode]);
+    }
+
+    [Test]
+    public void 없는_아이템이나_가진_것보다_많이는_못_넣음()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        var hose = NewItem(2, 1, 0.5f);
+        UseItems(meat, hose);
+        var inv = new Inventory(status);
+        inv.AddItem(meat, 2);
+        var box = MakeStorage(true, 0);
+        Assert.AreEqual(0, box.PutFrom(inv, hose, 1));
+        Assert.AreEqual(2, box.PutFrom(inv, meat, 5));
+        Assert.IsFalse(inv.slots.ContainsKey(meat.itemcode));
+    }
+
+    [Test]
+    public void 꺼내면_다시_인벤토리로()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        UseItems(meat);
+        var inv = new Inventory(status);
+        inv.AddItem(meat, 4);
+        var box = MakeStorage(true, 0);
+        box.PutFrom(inv, meat, 4);
+        Assert.AreEqual(4, box.TakeAt(0, inv));
+        Assert.AreEqual(4, inv.slots[meat.itemcode]);
+        Assert.AreEqual(0, box.Contents.Count);
     }
 }

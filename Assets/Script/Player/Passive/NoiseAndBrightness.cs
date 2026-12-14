@@ -47,7 +47,7 @@ public class NoiseAndBrightness : CharacterSystem<PlayerStateMachine>
 
         if (owner.ActiveState is Move)
         {
-            owner.status.currentnoise = owner.input.IsSprint ? noiseSprint : noiseWalk;
+            owner.status.currentnoise = (owner.input.IsSprint ? noiseSprint : noiseWalk) * (1f - Mathf.Clamp01(owner.armor.Get(ArmorEffect.Noise)));   // 다리 방어구
         }
         else
         {

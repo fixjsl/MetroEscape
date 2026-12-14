@@ -1,9 +1,15 @@
-﻿using System;
+﻿using UnityEngine;
+using System;
 
 public class PlayerCombat
 {
     private readonly AttackHitbox attackHitbox;
     public PlayerCombat(AttackHitbox attackHitbox) { this.attackHitbox = attackHitbox; }
+    public const float MaxAttackSpeed = 1.8f;
+    // 최종 공격속도 = 무기 배율 + 방어구 보너스 (최대 1.8). 시간은 이 값으로 나눔
+    public static float AttackSpeed(float weaponSpeed, float bonus) => Mathf.Clamp(weaponSpeed + bonus, 0.1f, MaxAttackSpeed);
+    public static float Scaled(float seconds, float attackSpeed) => seconds / attackSpeed;
+
     public bool isInCancelWindow { get; private set; }
     public bool isInComboWindow { get; private set; }
     private bool postAnimWindowActive;

@@ -25,7 +25,7 @@ namespace PlayerStates
         {
 
             player.status.Hp -= Damage * player.equip.CurrentWeapon.status.GuardStrength;
-            player.status.UseStamina(player.equip.CurrentWeapon.status.guardStamina);
+            player.status.UseStamina(player.equip.CurrentWeapon.status.guardStamina * (1f - Mathf.Clamp01(player.armor.Get(ArmorEffect.GuardStamina))));
         }
 
 

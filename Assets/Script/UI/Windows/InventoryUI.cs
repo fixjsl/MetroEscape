@@ -88,7 +88,9 @@ public class InventoryUI : UIPanel<InventoryUI>
             {
                 int n = Mathf.Min(left, stackmax);
                 var slot = Instantiate(slotPrefab, slotParent);
-                slot.Setup(item, n, null, pos => ShowContextMenu(capturedItem, pos));
+                int stackCount = n;
+                // 왼쪽 클릭: 창고가 열려 있으면 이 칸만큼 창고에 넣음 (아니면 아무 일 없음)
+                slot.Setup(item, n, () => GameUI.Container?.TryDeposit(capturedItem, stackCount), pos => ShowContextMenu(capturedItem, pos));
                 activeSlots.Add(slot);
             }
         }

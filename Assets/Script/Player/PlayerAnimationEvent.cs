@@ -18,10 +18,8 @@ public class PlayerAnimationEvent : MonoBehaviour
     {
         player.ActiveState?.OnTurnAnimationFinished();
     }
-    public void OncanCombo()
-    {
-        player.ActiveState?.OncanCombo();
-    }
+    // 콤보 구간은 Attack이 시간(comboDelay ÷ 공격속도)으로 연다. 공격 클립에 이벤트가 남아 있어서 받는 함수만 둠
+    public void OncanCombo() { }
     public void OnAnimationFinishedAt(int attackIndex)
     {
         player.ActiveState?.OnAnimationFinishedAt(attackIndex);

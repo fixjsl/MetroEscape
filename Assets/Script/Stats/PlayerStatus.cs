@@ -159,7 +159,7 @@ public class PlayerStatus
     public float overweightSpeedRatio = 0.7f;
     public float carriedWeight { get; private set; }
     public bool IsOverweight => carriedWeight > curMaxCarryWeight + 0.0001f;
-    public float SpeedMultiplier => IsOverweight ? overweightSpeedRatio : 1f;
+    public float SpeedMultiplier => (IsOverweight ? overweightSpeedRatio : 1f) * Modifiers.GetMultiplier(StatType.Speed);   // 과적, 방어구(상체)
     public float MaxCarryLimit => curMaxCarryWeight * overweightLimitRatio;
     public void SetCarriedWeight(float weight)   // Inventory가 무게가 바뀔 때마다 부름
     {

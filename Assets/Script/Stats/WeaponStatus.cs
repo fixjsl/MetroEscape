@@ -5,7 +5,9 @@ public class WeaponStatus : ScriptableObject
 {
     [Header("공격 스탯")]
     public int attack; //공격력
-    public float attackSpeed; //공격속도
+    public float attackSpeed = 1f; //공격속도 배율. 높을수록 다음 공격이 빨리 나감 (방어구 보너스 합쳐 최대 PlayerCombat.MaxAttackSpeed)
+    public float[] comboDelay = new float[3]; //1·2·3타 시작 후 몇 초 뒤에 캔슬·콤보 구간이 열리나 (공격속도 1 기준). 3타는 캔슬만
+    public float comboCooldown; //3타가 끝나고 새 공격까지 대기 (초, 공격속도 1 기준)
     public float attackRange; //공격범위
     public float executionRange; //처형 범위
     public float execution_m; //처형 배율

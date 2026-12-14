@@ -13,10 +13,15 @@ MonoBehaviour:
   m_Name: WeaponStatus_Hammer
   m_EditorClassIdentifier: Assembly-CSharp::WeaponStatus
   attack: 40
-  attackSpeed: 1.2
+  attackSpeed: 1
+  comboDelay:
+  - 0.794
+  - 1.177
+  - 1.656
+  comboCooldown: 1.2
   attackRange: 3.4
   executionRange: 27
-  execution_m: 3
+  execution_m: 2.5
   bloodStrenth: 0
   stunStrength: 1.1
   knockback: 440

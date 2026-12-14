@@ -1416,6 +1416,11 @@ MonoBehaviour:
     overweightSpeedRatio: 0.7
   weaponSlot: {fileID: 3294861063253619175}
   attackHitbox: {fileID: 691597902775006012}
+  armorTrees:
+  - {fileID: 11400000, guid: d37aeaf535c0c674c8f57a8153af7efe, type: 2}
+  - {fileID: 11400000, guid: d7fc8c11f53a85741ade87477323bd02, type: 2}
+  - {fileID: 11400000, guid: 499756ba31fe613469aceb70c3ba506e, type: 2}
+  - {fileID: 11400000, guid: 6946fe50ea632f742852b850dd25de9b, type: 2}
   headlamp: {fileID: 665616304684054510}
   headlampParts:
   - {fileID: 4949237234187775926}

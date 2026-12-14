@@ -6,6 +6,11 @@ namespace PlayerStates
     {
         private int ComboIndex = 0;
         private float lastCombo3FinishTime = float.MinValue;
+        private float comboTimer;        // 이번 타 시작 후 지난 시간
+        private bool windowOpened;       // 이번 타의 캔슬·콤보 구간을 열었나
+
+        // 무기 배율 + 팔 방어구 보너스
+        float Speed => PlayerCombat.AttackSpeed(player.equip.CurrentWeapon.status.attackSpeed, player.armor.Get(ArmorEffect.AttackSpeed));
 
         public Attack(PlayerStateMachine stateMachine) : base(stateMachine)
         {
@@ -17,7 +22,7 @@ namespace PlayerStates
         {
             if (player.equip.CurrentWeapon == null) return false;
             if (player.status.isTired) return false;
-            return Time.time - lastCombo3FinishTime >= player.equip.CurrentWeapon.status.attackSpeed;
+            return Time.time - lastCombo3FinishTime >= PlayerCombat.Scaled(player.equip.CurrentWeapon.status.comboCooldown, Speed);
         }
 
         public override StateType BufferKey => StateType.Attack;
@@ -45,7 +50,31 @@ namespace PlayerStates
             player.animator.CrossFade(PlayerAnim.attackHashes[ComboIndex], 0.15f, 1, 0f);
             player.PlaySFX(player.equip.CurrentWeapon.status.attackSound);
             player.status.UseStamina(player.equip.CurrentWeapon.status.attackStamina);
+            StartComboTimer();
         }
+
+        void StartComboTimer()
+        {
+            comboTimer = 0f;
+            windowOpened = false;
+        }
+
+        // 캔슬·콤보 구간: 애니메이션 이벤트 대신 시간으로 연다 (공격속도가 높을수록 빨리 열림 → 다음 타가 빨리 나감)
+        public override void LogicUpdate()
+        {
+            if (windowOpened) return;
+            comboTimer += Time.deltaTime;
+            if (ShouldOpenWindow(comboTimer, ComboDelay(player.equip.CurrentWeapon.status, ComboIndex), Speed))
+            {
+                windowOpened = true;
+                player.combat.OpenAttackCancelWindow(withCombo: ComboIndex < 2);
+            }
+        }
+
+        public static float ComboDelay(WeaponStatus w, int index)
+            => w.comboDelay != null && index < w.comboDelay.Length ? w.comboDelay[index] : 0f;
+        public static bool ShouldOpenWindow(float elapsed, float delay, float attackSpeed)
+            => elapsed >= PlayerCombat.Scaled(delay, attackSpeed);
 
         public override void Exit()
         {
@@ -63,6 +92,7 @@ namespace PlayerStates
             player.animator.CrossFade(PlayerAnim.attackHashes[ComboIndex], 0.15f, 1, 0f);
             player.PlaySFX(player.equip.CurrentWeapon.status.attackSound);
             player.status.UseStamina(player.equip.CurrentWeapon.status.attackStamina);
+            StartComboTimer();
         }
 
         public override void PhysicalUpdate()
@@ -71,12 +101,6 @@ namespace PlayerStates
                 player.input.MoveInput * player.status.currentspeed,
                 player.Rb.linearVelocity.y,
                 0f);
-        }
-
-        // 애니메이션 이벤트: 캔슬/콤보 허용 구간 시작
-        public override void OncanCombo()
-        {
-            player.combat.OpenAttackCancelWindow(withCombo: ComboIndex < 2);
         }
 
         // OnAnimationFinished 기본 구현(canChanged=true)을 막음 - OnAnimationFinishedAt만 사용
@@ -96,6 +120,12 @@ namespace PlayerStates
 
             if (ComboIndex >= 2)
                 lastCombo3FinishTime = Time.time;
+            // 콤보 시점(comboDelay)이 모션 끝보다 늦게 잡혀 있어도 끝날 때는 열어 줌 → 끝난 뒤 유예 시간에 콤보 가능
+            if (!windowOpened)
+            {
+                windowOpened = true;
+                player.combat.OpenAttackCancelWindow(withCombo: ComboIndex < 2);
+            }
 
             player.combat.OnAttackAnimFinished(ComboIndex);
             canChanged = true;

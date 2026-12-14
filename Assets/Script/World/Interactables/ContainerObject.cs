@@ -15,6 +15,11 @@ public class ContainerObject : InteractableBase
     [SerializeField] private string closeMessage = "닫기";
     [SerializeField] private bool disappearAfterOpen = false;
     [SerializeField] private bool excludeFromCycle = false;
+    [Header("Storage (창고)")]
+    [SerializeField] private bool allowDeposit = false;   // 아이템을 넣을 수 있나 (창고만 켬)
+    [SerializeField] private int maxSlots = 0;            // 칸 수. 0은 제한 없음 (칸 계산은 인벤토리처럼 아이템 최대 묶음 기준)
+    public bool AllowDeposit => allowDeposit;
+    public int MaxSlots => maxSlots;
 
     [Header("Sound")]
     [SerializeField] private AudioClip firstOpenSound;
@@ -103,6 +108,44 @@ public class ContainerObject : InteractableBase
         else contents[index] = (item, count - 1);
         ContentsChanged?.Invoke();
         return true;
+    }
+
+    // 인벤토리에서 이 상자로 넣기 (창고). 같은 아이템은 한 줄에 합침. 넣은 개수를 돌려줌
+    public int PutFrom(Inventory inv, ItemBase item, int count)
+    {
+        if (!allowDeposit || item == null || count <= 0) return 0;
+        if (!inv.slots.TryGetValue(item.itemcode, out int have)) return 0;
+        contents ??= lootTable != null ? lootTable.Roll() : new List<(ItemBase, int)>();
+
+        int n = Mathf.Min(count, have);
+        int idx = contents.FindIndex(c => c.item == item);
+        int already = idx >= 0 ? contents[idx].count : 0;
+        while (n > 0 && !FitsSlots(contents, item, already + n, maxSlots)) n--;
+        if (n <= 0) return 0;
+        if (!inv.RemoveItem(item, n)) return 0;
+
+        if (idx >= 0) contents[idx] = (item, already + n);
+        else contents.Add((item, n));
+        ContentsChanged?.Invoke();
+        return n;
+    }
+
+    // 아이템 하나가 차지하는 칸 수 (인벤토리 표시와 같음: 최대 묶음 0이면 한 칸에 전부)
+    public static int SlotsFor(ItemBase item, int count)
+    {
+        if (count <= 0) return 0;
+        int stack = item.maxamount > 0 ? item.maxamount : count;
+        return (count + stack - 1) / stack;
+    }
+
+    // item을 newCount개로 바꿨을 때 칸 수 안에 들어가나
+    public static bool FitsSlots(List<(ItemBase item, int count)> list, ItemBase item, int newCount, int maxSlots)
+    {
+        if (maxSlots <= 0) return true;
+        int used = SlotsFor(item, newCount);
+        foreach (var (it, c) in list)
+            if (it != item) used += SlotsFor(it, c);
+        return used <= maxSlots;
     }
 
     public int TakeAt(int index, Inventory inv)

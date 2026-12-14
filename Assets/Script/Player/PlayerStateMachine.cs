@@ -11,6 +11,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
 {
     public PlayerInput input;
     public PlayerEquipment equip;
+    public PlayerArmor armor;
     public PlayerCombat combat;
     public PlayerInteract interact;
     //IEffectTarget
@@ -40,6 +41,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
 
     public Transform weaponSlot;
     [SerializeField] private AttackHitbox attackHitbox;
+    [SerializeField] private ArmorPartTree[] armorTrees;   // 머리·상체·팔·다리 업그레이드 트리
 
     [Header("Light")]
     [SerializeField] private Light headlamp;                 // 손전등 Spot Light. 비우면 자식 중 켜져 있는 첫 Spot Light
@@ -111,6 +113,7 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         interact = new PlayerInteract(this.transform);
         equip = new(animator, weaponSlot, attackHitbox, inventory);
         equip.EquipLight(headlamp != null ? headlamp : FindHeadlamp(), headlampParts);
+        armor = new PlayerArmor(armorTrees, status);
 
         status.Init();   // 스탯 초기화
 
@@ -292,6 +295,8 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
     //이벤트 이벤트 호출 함수
     public void OnHit(float Damage)
     {
+        // 패링·회피로 안 맞았으면 방어구도 안 닳음. 방어는 맞은 거라 방어구가 막고 닳음
+        if (ArmorTakesHit(ActiveState)) Damage = armor.ApplyDefense(Damage);
         if (ActiveState.isBlock)
         {
             ActiveState?.HandleDamage(Damage);
@@ -301,6 +306,8 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         ActiveState?.HandleDamage(Damage);
     }
 
+
+    public static bool ArmorTakesHit(PlayerState state) => state is not Parry && state is not Dodge;
 
     //애니메이션 회전
     void OnAnimatorMove()

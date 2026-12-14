@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WeaponStatus
   attack: 30
   attackSpeed: 1
+  comboDelay:
+  - 0.438
+  - 1.055
+  - 1.158
+  comboCooldown: 1
   attackRange: 4
   executionRange: 40
   execution_m: 2

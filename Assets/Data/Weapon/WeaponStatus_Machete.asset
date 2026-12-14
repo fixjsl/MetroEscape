@@ -13,10 +13,15 @@ MonoBehaviour:
   m_Name: WeaponStatus_Machete
   m_EditorClassIdentifier: Assembly-CSharp::WeaponStatus
   attack: 25
-  attackSpeed: 0.5
+  attackSpeed: 1
+  comboDelay:
+  - 0.537
+  - 0.686
+  - 1.22
+  comboCooldown: 0.5
   attackRange: 2
   executionRange: 17
-  execution_m: 1.5
+  execution_m: 3
   bloodStrenth: 0
   stunStrength: 0.2
   knockback: 900
