@@ -8,6 +8,8 @@ namespace PlayerStates
         private Object interactObject;
         public Interact(PlayerStateMachine stateMachine) : base(stateMachine) {
         }
+        public override StateType BufferKey => StateType.interact;
+        public override void EnterFromBuffer() => player.ChangeState<Interact>();
         public override void Enter()
         {
             if (player.interact.Closest == null)

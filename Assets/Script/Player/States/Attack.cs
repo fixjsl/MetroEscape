@@ -20,6 +20,20 @@ namespace PlayerStates
             return Time.time - lastCombo3FinishTime >= player.equip.CurrentWeapon.status.attackSpeed;
         }
 
+        public override StateType BufferKey => StateType.Attack;
+        // 처형할 적이 있으면 처형, 없으면 공격
+        public override void EnterFromBuffer()
+        {
+            if (!CanEnter()) return;
+            var target = player.FindExecutionTarget();
+            if (target != null)
+            {
+                player.fsm.Get<Execution>().setTarget(target);
+                player.ChangeState<Execution>();
+            }
+            else player.ChangeState<Attack>();
+        }
+
         public override void Enter()
         {
 

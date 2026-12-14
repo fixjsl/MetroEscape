@@ -14,6 +14,9 @@ namespace PlayerStates
             canChanged = false;
         }
 
+        public override StateType BufferKey => StateType.WeaponSwap;
+        public override void EnterFromBuffer() => player.ChangeState<WeaponSwap>();
+
         public override void Enter()
         {
             canChanged = false;

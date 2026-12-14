@@ -1264,3 +1264,33 @@ public class BleedTests
         Assert.IsTrue(typeof(IDamageable).IsAssignableFrom(typeof(MonsterStateMachine)));
     }
 }
+
+// 버퍼 입력 → 진입 상태: 상태마다 BufferKey로 자기 입력을 알림 (PlayerStateMachine.stateInit이 자동 등록)
+public class BufferTargetTests
+{
+    static System.Collections.Generic.List<PlayerState> AllStates()
+        => typeof(PlayerState).Assembly.GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(PlayerState)) && !t.IsAbstract)
+            .Select(t => (PlayerState)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(t))   // 생성자 없이 (키만 봄)
+            .ToList();
+
+    [TestCase(StateType.Attack, typeof(PlayerStates.Attack))]
+    [TestCase(StateType.Parry, typeof(PlayerStates.Parry))]
+    [TestCase(StateType.Dodge, typeof(PlayerStates.Dodge))]
+    [TestCase(StateType.interact, typeof(PlayerStates.Interact))]
+    [TestCase(StateType.WeaponSwap, typeof(PlayerStates.WeaponSwap))]
+    public void 버퍼_입력마다_받는_상태가_하나(StateType key, Type expected)
+    {
+        var owners = AllStates().Where(s => s.BufferKey == key).ToList();
+        Assert.AreEqual(1, owners.Count, $"{key}를 받는 상태 수");
+        Assert.AreEqual(expected, owners[0].GetType());
+    }
+
+    [Test]
+    public void 같은_버퍼_키를_가진_상태가_둘이_아님()
+    {
+        var dup = AllStates().Where(s => s.BufferKey != StateType.None)
+            .GroupBy(s => s.BufferKey).Where(g => g.Count() > 1).Select(g => g.Key.ToString()).ToList();
+        Assert.IsEmpty(dup, "중복: " + string.Join(", ", dup));
+    }
+}

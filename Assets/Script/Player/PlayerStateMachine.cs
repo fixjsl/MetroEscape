@@ -77,7 +77,11 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         input.LightPressed += equip.ToggleLight;
         input.WeaponSwitchPressed += () => { if (ShouldBufferWeaponSwap(equip.CanSwitchWeapon, ActiveState is WeaponSwap)) input.SetBuffer(StateType.WeaponSwap); };
         input.Enable();
-        foreach (var s in StateFactory.CreateAll<PlayerState>(this)) fsm.Register(s);
+        foreach (var s in StateFactory.CreateAll<PlayerState>(this))
+        {
+            fsm.Register(s);
+            if (s.BufferKey != StateType.None) bufferTargets.Add(s.BufferKey, s);   // 같은 키가 두 상태에 있으면 여기서 에러
+        }
         status.OnDie += () => ChangeState<Die>();
 
         Passive.Add(new NoiseAndBrightness(this));
@@ -160,22 +164,30 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
         input.ClearBuffer();
         fsm.ChangeState<T>();
     }
+    // 전환 규칙 (순서는 여기서만): 공격 중 캔슬·콤보 → 누른 순간 입력(버퍼) → 누르고 있는 입력 → Idle
+    // 상태로 들어올 때의 판단(진입 규칙)은 각 상태의 EnterFromBuffer
     public bool CheckStateChange()
     {
         if (isMovementLocked) return false;
-
-        // 캔슬 윈도우: canChanged 무관하게 Dodge/Parry 즉시 전환
-        if (combat.isInCancelWindow && input.Buffer != StateType.None)
+        if (TryAttackWindow()) return true;
+        if (!ActiveState.canChanged) return false;
+        if (input.Buffer != StateType.None)
         {
-            if (input.Buffer == StateType.Dodge || input.Buffer == StateType.Parry)
-            {
-                combat.CloseAllAttackWindows();
-                BufferState();
-                return true;
-            }
+            BufferState();
+            return true;
         }
+        return TryHeldInput();
+    }
 
-        // 콤보 윈도우: Attack 버퍼 → 재진입 없이 DoCombo 호출
+    // 공격 중(canChanged 무관): 캔슬 구간이면 회피·패링으로 끊기, 콤보 구간이면 다음 타
+    bool TryAttackWindow()
+    {
+        if (combat.isInCancelWindow && (input.Buffer == StateType.Dodge || input.Buffer == StateType.Parry))
+        {
+            combat.CloseAllAttackWindows();   // 안 끄면 다음 상태에서도 콤보 구간이 남음
+            BufferState();
+            return true;
+        }
         if (combat.isInComboWindow && input.Buffer == StateType.Attack)
         {
             combat.CloseAllAttackWindows();
@@ -183,43 +195,37 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
             input.ConsumeBuffer(StateType.Attack);
             return true;
         }
+        return false;
+    }
 
-        if (ActiveState.canChanged)
+    // 누르고 있는 입력: 웅크리기·가드·이동. 아무것도 없으면 Idle
+    bool TryHeldInput()
+    {
+        if (input.IsCrouch && ActiveState is not Crouch)
         {
-
-            if (input.IsCrouch && ActiveState is not Crouch)
-            {
-                ChangeState<Crouch>();
-                return true;
-            }
-
-            if(ActiveState is Parry && input.IsGuard)
-            {
-                ChangeState<Guard>();
-                return true ;
-            }
-
-            if (input.Buffer != StateType.None)
-            {
-                BufferState();
-                return true;
-            }
-            if((ActiveState is Guard || ActiveState is Parry) && !input.IsGuard)
-            {
-                ChangeState<Idle>();
-                return true ;
-            }
-            if (ActiveState is Crouch && input.IsCrouch) return false;
-            if (input.MoveInput != 0f)
-            {
-                if (ActiveState is not Move) ChangeState<Move>();
-                return true;
-            }
-            if (ActiveState is not Idle)
-            {
-                ChangeState<Idle>();
-                return true;
-            }
+            ChangeState<Crouch>();
+            return true;
+        }
+        if (ActiveState is Parry && input.IsGuard)
+        {
+            ChangeState<Guard>();
+            return true;
+        }
+        if ((ActiveState is Guard || ActiveState is Parry) && !input.IsGuard)
+        {
+            ChangeState<Idle>();
+            return true;
+        }
+        if (ActiveState is Crouch && input.IsCrouch) return false;
+        if (input.MoveInput != 0f)
+        {
+            if (ActiveState is not Move) ChangeState<Move>();
+            return true;
+        }
+        if (ActiveState is not Idle)
+        {
+            ChangeState<Idle>();
+            return true;
         }
         return false;
     }
@@ -231,68 +237,45 @@ public class PlayerStateMachine : SingletonBehaviour<PlayerStateMachine>, IEffec
     public static bool IsInFront(Vector3 origin, Vector3 forward, Vector3 point)
         => (point.x - origin.x) * forward.x > 0f;
 
+    // 버퍼 입력 → 그 입력을 받는 상태에 진입을 맡김 (상태의 BufferKey로 stateInit에서 자동 등록)
+    private readonly Dictionary<StateType, PlayerState> bufferTargets = new();
     public void BufferState()
     {
         var buffered = input.Buffer;   // ChangeState가 버퍼를 비우므로 미리 저장
-        switch (buffered)
-        {
-            case StateType.Attack:
-                {
-                    if (!fsm.Get<Attack>().CanEnter()) break;
-
-                    MonsterStateMachine execTarget = null;
-                    float executionRange = equip.CurrentWeapon.status.executionRange;
-
-                    // 스턴 처형 (기존)
-                    Collider[] stunHits = Physics.OverlapSphere(transform.position,
-                        executionRange, 1 << LayerCache.Stun);
-                    foreach (var col in stunHits)
-                    {
-                        if (!IsInFront(transform.position, transform.forward, col.bounds.center)) continue;
-                        execTarget = col.GetComponentInParent<MonsterStateMachine>();
-                        if (execTarget != null) break;
-                    }
-
-                    // 기습: 광원 Off + 발각 전 + 손전등으로 감지해 둔 적
-                    if (execTarget == null && !equip.IsLightOn)
-                    {
-                        Collider[] monsterHits = Physics.OverlapSphere(transform.position,
-                            executionRange, 1 << LayerCache.Monster);
-                        foreach (var col in monsterHits)
-                        {
-                            if (!IsInFront(transform.position, transform.forward, col.bounds.center)) continue;
-                            var m = col.GetComponentInParent<MonsterStateMachine>();
-                            if (m != null && m.CanBeExecuted() && m.Sense.IsSensed) { execTarget = m; break; }
-                        }
-                    }
-
-                    if (execTarget != null) 
-                    {
-                        var execution = fsm.Get<Execution>() as Execution;
-                        execution.setTarget(execTarget);
-                        ChangeState<Execution>();
-                    }
-                    else ChangeState<Attack>();
-                    break;
-                }
-            case StateType.Parry:
-                if (fsm.Get<Parry>().CanEnter()) ChangeState<Parry>();
-                else if (!equip.IsLightOn) ChangeState<Guard>();   // 패링은 광원 On일 때만, Off면 바로 방어
-                break;
-            case StateType.Dodge:
-                {
-                    if (fsm.Get<Dodge>().CanEnter())
-                    {
-                        ChangeState<Dodge>();
-                    }
-                    else ChangeState<Idle>();
-                    break;
-                }
-            case StateType.interact: ChangeState<Interact>(); break;
-            case StateType.WeaponSwap: ChangeState<WeaponSwap>(); break;
-            default: ChangeState<Idle>(); break;
-        }
+        if (bufferTargets.TryGetValue(buffered, out var target)) target.EnterFromBuffer();
+        else ChangeState<Idle>();
         input.ConsumeBuffer(buffered);
+    }
+
+    // 처형 대상: 앞쪽의 스턴 걸린 적, 없으면 (광원 Off일 때) 손전등으로 감지해 둔 발각 전 적
+    public MonsterStateMachine FindExecutionTarget()
+    {
+        MonsterStateMachine execTarget = null;
+        float executionRange = equip.CurrentWeapon.status.executionRange;
+
+        // 스턴 처형 (기존)
+        Collider[] stunHits = Physics.OverlapSphere(transform.position,
+            executionRange, 1 << LayerCache.Stun);
+        foreach (var col in stunHits)
+        {
+            if (!IsInFront(transform.position, transform.forward, col.bounds.center)) continue;
+            execTarget = col.GetComponentInParent<MonsterStateMachine>();
+            if (execTarget != null) break;
+        }
+
+        // 기습: 광원 Off + 발각 전 + 손전등으로 감지해 둔 적
+        if (execTarget == null && !equip.IsLightOn)
+        {
+            Collider[] monsterHits = Physics.OverlapSphere(transform.position,
+                executionRange, 1 << LayerCache.Monster);
+            foreach (var col in monsterHits)
+            {
+                if (!IsInFront(transform.position, transform.forward, col.bounds.center)) continue;
+                var m = col.GetComponentInParent<MonsterStateMachine>();
+                if (m != null && m.CanBeExecuted() && m.Sense.IsSensed) { execTarget = m; break; }
+            }
+        }
+        return execTarget;
     }
 
     //input 활성화

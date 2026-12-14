@@ -23,6 +23,12 @@ namespace PlayerStates
             if (player.status.isTired) return false;
             return Time.time >= lastTime + cooltime && player.status.Stamina >= player.status.DodgeCost;
         }
+        public override StateType BufferKey => StateType.Dodge;
+        public override void EnterFromBuffer()
+        {
+            if (CanEnter()) player.ChangeState<Dodge>();
+            else player.ChangeState<Idle>();
+        }
         public override void Enter()
         {
             lastTime = Time.time;
