@@ -988,7 +988,10 @@ public class HeadlampPrefabTests
     public void 손전등_빛_원뿔_데이터가_프리팹에_있음()
     {
         var go = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Idle.prefab");
-        var cone = go.transform.Find("HeadlampPivot/Cone");
+        // 손전등 위치(부모)는 바뀔 수 있으니 이름으로 찾음
+        var pivot = go.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == "HeadlampPivot");
+        Assert.IsNotNull(pivot, "HeadlampPivot 없음");
+        var cone = pivot.Find("Cone");
         Assert.IsNotNull(cone, "HeadlampPivot/Cone 없음");
         var pb = cone.GetComponents<Component>().FirstOrDefault(c => c != null && c.GetType().Name == "ProBuilderMesh");
         Assert.IsNotNull(pb, "빛 원뿔에 ProBuilderMesh 없음");
