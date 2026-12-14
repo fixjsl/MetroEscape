@@ -10,7 +10,7 @@ public class WeaponStatus : ScriptableObject
     public float executionRange; //처형 범위
     public float execution_m; //처형 배율
     [Header("상태이상 및 특수효과")]
-    public int bloodStrenth; //출혈 강도
+    public int bloodStrenth; //출혈 확률 (%). 0이면 출혈 없음
     public float stunStrength;//기절 강도
     public float knockback;//넉백 힘. 적이 밀리는 시작 속도 = knockback ÷ 적 Rigidbody.mass
     public float GuardStrength;//가드 경감율

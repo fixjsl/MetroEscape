@@ -49,5 +49,10 @@ public class MonsterWeapon : MonoBehaviour
             return;
         }
         player.OnHit(monster.status.atk);
+        if (CanBleedPlayer(player.ActiveState) && BleedEffect.Roll(monster.status.bleedChance, Random.value))
+            player.effects.Apply(BleedEffect.Shared, monster);
     }
+
+    // 패링·회피 중엔 출혈 안 걸림. 방어는 데미지가 줄어도 맞은 거라 걸림
+    public static bool CanBleedPlayer(PlayerState state) => state is not PlayerStates.Parry && state is not PlayerStates.Dodge;
 }

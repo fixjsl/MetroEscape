@@ -1178,3 +1178,89 @@ public class WeaponSlotTests : ItemTestBase
         Assert.AreEqual("WeaponAxe", bagWeapon != null ? bagWeapon.name : null);
     }
 }
+
+// 출혈: 초당 데미지, 다시 걸려도 시간 그대로, 중첩 없음. 수치·확률은 지금 0 (움찔·이펙트는 나중에)
+public class BleedTests
+{
+    class Dummy : IEffectTarget, IDamageable
+    {
+        public StatModifierSet Modifiers { get; } = new();
+        public float hp = 100f;
+        public void Heal(float amount) => hp += amount;
+        public void TakeDamage(float amount) => hp -= amount;
+    }
+
+    [Test]
+    public void 출혈은_초당_데미지()
+    {
+        var target = new Dummy();
+        var runner = new EffectRunner(target);
+        runner.Apply(new BleedEffect { duration = 5f, damagePerSecond = 2f }, this);
+        runner.Tick(1f);
+        Assert.AreEqual(98f, target.hp, 0.001f);
+    }
+
+    [Test]
+    public void 시간이_다_되면_출혈이_끝남()
+    {
+        var target = new Dummy();
+        var runner = new EffectRunner(target);
+        runner.Apply(new BleedEffect { duration = 2f, damagePerSecond = 1f }, this);
+        runner.Tick(1f); runner.Tick(1f);
+        Assert.AreEqual(0, runner.ActiveEffects.Count);
+        runner.Tick(1f);
+        Assert.AreEqual(98f, target.hp, 0.001f, "끝난 뒤엔 데미지 없음");
+    }
+
+    [Test]
+    public void 다시_걸려도_남은_시간_그대로()
+    {
+        var runner = new EffectRunner(new Dummy());
+        var bleed = new BleedEffect { duration = 5f };
+        runner.Apply(bleed, this);
+        runner.Tick(3f);
+        runner.Apply(bleed, this);
+        Assert.AreEqual(2f, runner.ActiveEffects[0].remaining, 0.001f);
+    }
+
+    [Test]
+    public void 다른_무기에서_걸려도_출혈은_하나()
+    {
+        var runner = new EffectRunner(new Dummy());
+        runner.Apply(BleedEffect.Shared, "중식도");
+        runner.Apply(BleedEffect.Shared, "창");
+        Assert.AreEqual(1, runner.ActiveEffects.Count);
+    }
+
+    [Test]
+    public void 공용_출혈은_무한_지속이_아님()
+    {
+        Assert.IsFalse(BleedEffect.Shared.IsInfinite, "duration 0이면 영원히 안 끝남");
+    }
+
+    [Test]
+    public void 확률_판정()
+    {
+        Assert.IsFalse(BleedEffect.Roll(0f, 0f), "0%면 안 걸림");
+        Assert.IsTrue(BleedEffect.Roll(15f, 0.1f));
+        Assert.IsFalse(BleedEffect.Roll(15f, 0.2f));
+    }
+
+    [Test]
+    public void 패링_회피_중엔_안_걸리고_방어는_걸림()
+    {
+        // 생성자 없이 만듦 (타입만 보면 됨. 생성자는 플레이어가 필요)
+        PlayerState Get<T>() where T : PlayerState => (PlayerState)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(T));
+        Assert.IsTrue(MonsterWeapon.CanBleedPlayer(Get<PlayerStates.Guard>()));
+        Assert.IsTrue(MonsterWeapon.CanBleedPlayer(Get<PlayerStates.Idle>()));
+        Assert.IsFalse(MonsterWeapon.CanBleedPlayer(Get<PlayerStates.Parry>()));
+        Assert.IsFalse(MonsterWeapon.CanBleedPlayer(Get<PlayerStates.Dodge>()));
+    }
+
+    [Test]
+    public void 몬스터도_출혈을_받을_수_있음()
+    {
+        Assert.IsTrue(typeof(IEffectTarget).IsAssignableFrom(typeof(MonsterStateMachine)));
+        Assert.IsTrue(typeof(IDamageable).IsAssignableFrom(typeof(MonsterStateMachine)));
+    }
+}

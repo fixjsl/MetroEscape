@@ -15,6 +15,8 @@ public class Weapon : MonoBehaviour
     public virtual void OnHit(MonsterStateMachine monster)
     {
         monster.OnHit(status.attack, status.stunStrength, status.knockback);
+        if (monster.status.Hp > 0 && BleedEffect.Roll(status.bloodStrenth, Random.value))
+            monster.effects.Apply(BleedEffect.Shared, this);
     }
 
 }

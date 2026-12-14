@@ -22,6 +22,7 @@ public class MonsterStatus : ScriptableObject
     public float atk;
     public float atk_range;
     public float atkdelay;
+    [Range(0f, 100f)] public float bleedChance;   // 플레이어에게 출혈을 걸 확률 (%). 지금은 모두 0
 
     public float cryThreshold;
     public Vector3 detectHalfExtents;

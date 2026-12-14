@@ -17,7 +17,7 @@ MonoBehaviour:
   attackRange: 2
   executionRange: 17
   execution_m: 1.5
-  bloodStrenth: 50
+  bloodStrenth: 0
   stunStrength: 0.2
   knockback: 900
   GuardStrength: 0.9

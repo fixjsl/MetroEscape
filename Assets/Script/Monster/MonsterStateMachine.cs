@@ -3,7 +3,7 @@ using UnityEngine;
 using MonsterStates;
 
 
-public class MonsterStateMachine : MonoBehaviour
+public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
 {
     public readonly StateMachine<MonsterState> fsm = new();
     [SerializeField] private LayerMask obstacleMask;
@@ -65,6 +65,12 @@ public class MonsterStateMachine : MonoBehaviour
         
     }
     protected AudioSource _audio;
+
+    // 효과(출혈 등)
+    public StatModifierSet Modifiers { get; } = new();   // 몬스터는 아직 스탯 버프 없음. 효과 시스템이 요구해서 둠
+    public EffectRunner effects { get; private set; }
+    public void Heal(float amount) { if (status.Hp <= 0) return; status.Hp += amount; }
+    public void TakeDamage(float amount) { if (status.Hp <= 0) return; status.Hp -= amount; }   // 움찔 없이 HP만
     public virtual void OnAggro() {
         status.detection_gauge = MaxDetectionGauge;
         if (Targetplayer == null) SetTarget(PlayerStateMachine.Instance);
@@ -100,6 +106,7 @@ public class MonsterStateMachine : MonoBehaviour
         status.OnDie += SpawnLoot;
         Cry += OnCry; 
         if (UseDetection) detection = new MonsterDetection(this);
+        effects = new EffectRunner(this);
         stateInit();
 
         MonsterManager.Register(this);
@@ -120,6 +127,7 @@ public class MonsterStateMachine : MonoBehaviour
 
     protected virtual void Update()
     {
+        if (!(ActiveState is Die)) effects.Tick(Time.deltaTime);
         if (!IsFrozen) ActiveState?.LogicUpdate();
         detection?.Tick();   // 예전 코루틴처럼 Freeze 중에도 돎
         RaiseCried();
@@ -254,6 +262,7 @@ public class MonsterStateMachine : MonoBehaviour
         status.detection_gauge = 0f;
         Sense.Reset();
         hasCried = false;
+        effects.ClearAll();
         IsReturningFromAttack = false;
         Targetplayer = null;
 
@@ -272,6 +281,7 @@ public class MonsterStateMachine : MonoBehaviour
 
     protected virtual void OnDieHandler()
     {
+        effects.ClearOnDeath();
         ChangeState<MonsterStates.Die>();
     }
     public bool TurnToward(float targetX, int moveAnim)
