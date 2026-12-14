@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
@@ -1878,5 +1879,382 @@ public class StorageTests : ItemTestBase
         Assert.AreEqual(4, box.TakeAt(0, inv));
         Assert.AreEqual(4, inv.slots[meat.itemcode]);
         Assert.AreEqual(0, box.Contents.Count);
+    }
+}
+
+// 세이브 1단계: 슬롯 3개 파일 저장·읽기, 플레이어 상태 저장·복원
+public class SaveSystemTests : ItemTestBase
+{
+    string oldFolder;
+
+    [SetUp]
+    public void UseTempFolder()
+    {
+        oldFolder = SaveSystem.Folder;
+        SaveSystem.Folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MetroEscapeSaveTest_" + System.Guid.NewGuid().ToString("N"));
+        SaveSystem.CurrentSlot = -1;
+    }
+
+    [TearDown]
+    public void RemoveTempFolder()
+    {
+        if (System.IO.Directory.Exists(SaveSystem.Folder)) System.IO.Directory.Delete(SaveSystem.Folder, true);
+        SaveSystem.Folder = oldFolder;
+        SaveSystem.CurrentSlot = -1;
+        SaveSystem.ClearLoaded();
+    }
+
+    [Test]
+    public void 슬롯은_3개()
+    {
+        Assert.AreEqual(3, SaveSystem.SlotCount);
+        Assert.IsFalse(SaveSystem.Write(3, new SaveData()));
+        Assert.IsFalse(SaveSystem.Write(-1, new SaveData()));
+    }
+
+    [Test]
+    public void 저장이_없으면_이어하기_불가()
+    {
+        Assert.IsFalse(SaveSystem.AnySave());
+        Assert.IsFalse(SaveSystem.BeginContinue(0));
+    }
+
+    [Test]
+    public void 슬롯마다_따로_저장되고_요약도_남음()
+    {
+        SaveSystem.Write(1, new SaveData { day = 3, hour = 21, minute = 5, zone = "Zone_A" });
+        Assert.IsFalse(SaveSystem.HasSave(0));
+        Assert.IsTrue(SaveSystem.HasSave(1));
+        Assert.IsTrue(SaveSystem.AnySave());
+        var info = SaveSystem.ReadInfo(1);
+        Assert.AreEqual(3, info.day);
+        Assert.AreEqual(21, info.hour);
+        Assert.AreEqual("Zone_A", info.zone);
+        Assert.IsNull(SaveSystem.ReadInfo(0));
+    }
+
+    [Test]
+    public void 이어하기는_그_슬롯을_읽고_현재_슬롯으로()
+    {
+        SaveSystem.Write(2, new SaveData { hp = 42 });
+        Assert.IsTrue(SaveSystem.BeginContinue(2));
+        Assert.AreEqual(2, SaveSystem.CurrentSlot);
+        Assert.AreEqual(42f, SaveSystem.Loaded.hp);
+    }
+
+    [Test]
+    public void 새_게임은_그_슬롯을_비움()
+    {
+        SaveSystem.Write(0, new SaveData());
+        SaveSystem.BeginNew(0);
+        Assert.IsFalse(SaveSystem.HasSave(0));
+        Assert.AreEqual(0, SaveSystem.CurrentSlot);
+        Assert.IsNull(SaveSystem.Loaded);
+    }
+
+    [Test]
+    public void 인벤토리_불러오기는_내용과_무게를_통째로_바꿈()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        var hose = NewItem(2, 1, 0.5f);
+        UseItems(meat, hose);
+        var inv = new Inventory(status);
+        inv.AddItem(hose, 1);
+        inv.SetQuickSlot(0, hose.itemcode);
+        inv.LoadFrom(new[] { (1, 3), (999, 2) });   // 999는 없는 아이템 → 건너뜀
+        Assert.AreEqual(1, inv.slots.Count);
+        Assert.AreEqual(3, inv.slots[1]);
+        Assert.AreEqual(0.3f, inv.currentWeight, 0.001f);
+        Assert.AreEqual(0, inv.QuickSlots[0]);
+    }
+
+    [Test]
+    public void 플레이어_상태를_저장하고_파일에서_되살림()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        UseItems(meat);
+        var tree = ScriptableObject.CreateInstance<ArmorPartTree>();
+        created.Add(tree);
+        tree.part = ArmorPart.Arm; tree.maxDurability = 50f;
+        tree.start = new ArmorNode(); tree.branchA = new ArmorNode(); tree.branchB = new ArmorNode(); tree.final = new ArmorNode();
+
+        PlayerStateMachine Make()
+        {
+            var go = new GameObject("p"); go.SetActive(false); created.Add(go);
+            var p = go.AddComponent<PlayerStateMachine>();
+            p.status.Maxhp = 100; p.status.MaxStamina = 100; p.status.curMaxStamina = 100; p.status.maxCarryWeight = 100f; p.status.curMaxCarryWeight = 100f; p.status.maxSlots = 10;
+            p.inventory = new Inventory(p.status);
+            p.equip = new PlayerEquipment(null, null, null, p.inventory);
+            p.armor = new PlayerArmor(new[] { tree }, p.status);
+            return p;
+        }
+
+        var a = Make();
+        a.transform.position = new Vector3(1, 2, 3);
+        a.status.Hp = 64; a.status.Stamina = 30; a.status.Hungry = 70; a.status.Water = 55;
+        a.inventory.AddItem(meat, 4);
+        a.inventory.SetQuickSlot(1, meat.itemcode);
+        a.equip.SetLight(false);
+        a.armor.SetPart(ArmorPart.Arm, 1, PlayerArmor.Branch.B, 20f);
+        var clockA = new GameClock(); clockA.Set(2, 22, 15);
+
+        var d = new SaveData { rootScene = "Base&Main1", zone = "Zone_A" };
+        SaveSystem.CapturePlayer(d, a, clockA);
+        SaveSystem.Write(0, d);
+
+        var b = Make();
+        var clockB = new GameClock(); clockB.Restart();
+        SaveSystem.RestorePlayer(SaveSystem.Read(0), b, clockB);
+
+        Assert.AreEqual(64f, b.status.Hp, 0.001f);
+        Assert.AreEqual(30f, b.status.Stamina, 0.001f);
+        Assert.AreEqual(70, b.status.Hungry);
+        Assert.AreEqual(55, b.status.Water);
+        Assert.AreEqual(4, b.inventory.slots[meat.itemcode]);
+        Assert.AreEqual(meat.itemcode, b.inventory.QuickSlots[1]);
+        Assert.IsFalse(b.equip.IsLightOn);
+        var arm = b.armor.GetPart(ArmorPart.Arm);
+        Assert.AreEqual(1, arm.level);
+        Assert.AreEqual(PlayerArmor.Branch.B, arm.branch);
+        Assert.AreEqual(20f, arm.durability, 0.001f);
+        Assert.AreEqual(2, clockB.Day); Assert.AreEqual(22, clockB.Hour); Assert.AreEqual(15, clockB.Minute);
+        Assert.AreEqual(new Vector3(1, 2, 3), SaveSystem.Read(0).position);
+    }
+}
+
+// 세이브 2단계: 월드 상태 (상자·창고·처치 몬스터·플래그·사망 아이템)
+public class WorldStateTests : ItemTestBase
+{
+    string oldFolder;
+
+    [SetUp]
+    public void Begin()
+    {
+        WorldState.Clear();
+        oldFolder = SaveSystem.Folder;
+        SaveSystem.Folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MetroEscapeWorldTest_" + System.Guid.NewGuid().ToString("N"));
+    }
+
+    [TearDown]
+    public void End()
+    {
+        WorldState.Clear();
+        if (System.IO.Directory.Exists(SaveSystem.Folder)) System.IO.Directory.Delete(SaveSystem.Folder, true);
+        SaveSystem.Folder = oldFolder;
+    }
+
+    T WithId<T>(string id) where T : Component
+    {
+        var go = new GameObject(id); go.SetActive(false); created.Add(go);
+        var sid = go.AddComponent<SaveId>();
+        var so = new SerializedObject(sid);
+        so.FindProperty("id").stringValue = id;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return go.AddComponent<T>();
+    }
+
+    [Test]
+    public void 월드_상태가_파일을_거쳐_그대로_돌아옴()
+    {
+        WorldState.SetFlag(WorldState.Visited("Zone_A"));
+        WorldState.SetFlag(WorldState.Unlocked("shortcut_1"));
+        WorldState.SetFlag(WorldState.TutorialDone);
+        WorldState.Set(new ObjectSave { id = "box1", flag = true, items = new List<ItemCount> { new ItemCount(1, 3) } });
+        WorldState.SetMonster(new ObjectSave { id = "wolf_point_1", flag = true, position = new Vector3(7, 0, 2), number = 1,
+            items = new List<ItemCount> { new ItemCount(1, 1) },
+            drops = new List<DropSave> { new DropSave { position = new Vector3(8, 0, 2), code = 2, count = 2 } } });
+        WorldState.DeathDrop = new DeathDropSave { zone = "Zone_A", position = new Vector3(5, 0, 1), items = new List<ItemCount> { new ItemCount(2, 1) } };
+
+        SaveSystem.Write(0, SaveSystem.Capture(null, null, "Base&Main1", "Zone_A"));
+        WorldState.Clear();
+        WorldState.LoadFrom(SaveSystem.Read(0));
+
+        Assert.IsTrue(WorldState.HasFlag(WorldState.Visited("Zone_A")));
+        Assert.IsTrue(WorldState.IsUnlocked("shortcut_1"));
+        Assert.IsFalse(WorldState.IsUnlocked("shortcut_2"));
+        Assert.IsTrue(WorldState.HasFlag(WorldState.TutorialDone));
+        Assert.IsTrue(WorldState.TryGet("box1", out var box));
+        Assert.IsTrue(box.flag);
+        Assert.AreEqual(3, box.items[0].count);
+        Assert.IsTrue(WorldState.IsKilled("wolf_point_1"));
+        Assert.IsTrue(WorldState.TryGetMonster("wolf_point_1", out var wolf));
+        Assert.AreEqual(new Vector3(7, 0, 2), wolf.position);
+        Assert.AreEqual(1, wolf.items[0].count);
+        Assert.AreEqual(2, wolf.drops[0].count);
+        Assert.AreEqual(new Vector3(8, 0, 2), wolf.drops[0].position);
+        Assert.AreEqual("Zone_A", WorldState.DeathDrop.zone);
+        Assert.AreEqual(new Vector3(5, 0, 1), WorldState.DeathDrop.position);
+    }
+
+    [Test]
+    public void 상자_내용은_씬이_다시_올라와도_남음()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        UseItems(meat);
+        status.maxSlots = 10;
+        var inv = new Inventory(status);
+        inv.AddItem(meat, 4);
+
+        var a = WithId<ContainerObject>("storage_1");
+        var so = new SerializedObject(a);
+        so.FindProperty("allowDeposit").boolValue = true;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        a.PutFrom(inv, meat, 4);
+        a.SaveState();
+        UnityEngine.Object.DestroyImmediate(a.gameObject);   // 구역이 내려감 (같은 씬에 같은 ID가 둘이면 SaveId가 새 ID를 만들어서 먼저 없앰)
+
+        var b = WithId<ContainerObject>("storage_1");   // 같은 ID = 다시 올라온 같은 상자
+        b.RestoreState();
+        Assert.AreEqual(1, b.Contents.Count);
+        Assert.AreEqual(4, b.Contents[0].count);
+    }
+
+    [Test]
+    public void 사망_리셋하면_다시_닫힌_상자로()
+    {
+        var a = WithId<ContainerObject>("box_2");
+        WorldState.Set(new ObjectSave { id = "box_2", flag = true });
+        a.CycleReset();
+        Assert.IsFalse(WorldState.TryGet("box_2", out _));
+    }
+
+    [Test]
+    public void SaveId_없는_상자는_저장_안함()
+    {
+        var go = new GameObject("noid"); go.SetActive(false); created.Add(go);
+        var c = go.AddComponent<ContainerObject>();
+        c.SaveState();
+        CollectionAssert.IsEmpty(SaveSystem.Capture(null, null, "", "").objects);
+    }
+
+    [Test]
+    public void 잡은_몬스터_시체_기록은_기지_귀환_리셋_전까지_남음()
+    {
+        var p = WithId<MonsterSpawnPoint>("point_1");
+        Assert.IsFalse(p.IsKilled);
+        WorldState.SetMonster(new ObjectSave { id = "point_1", flag = true });
+        Assert.IsTrue(p.IsKilled);
+        MonsterManager.ResetAll();   // 기지 귀환(걸어서·사망) 리셋
+        Assert.IsFalse(p.IsKilled);
+        Assert.IsFalse(WorldState.TryGetMonster("point_1", out _));
+    }
+
+    [Test]
+    public void 아이템_목록_변환은_없는_아이템을_건너뜀()
+    {
+        var meat = NewItem(1, 5, 0.1f);
+        UseItems(meat);
+        var counts = WorldState.ToCounts(new List<(ItemBase, int)> { (meat, 2), (null, 3) });
+        Assert.AreEqual(1, counts.Count);
+        counts.Add(new ItemCount(999, 1));
+        var items = WorldState.FromCounts(counts);
+        Assert.AreEqual(1, items.Count);
+        Assert.AreEqual(meat, items[0].item);
+    }
+}
+
+// 세이브 3단계: 자동 저장 조건, 이어하기, 슬롯 화면
+public class AutoSaveTests
+{
+    string oldFolder;
+
+    [SetUp]
+    public void Begin()
+    {
+        oldFolder = SaveSystem.Folder;
+        SaveSystem.Folder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MetroEscapeAutoSaveTest_" + System.Guid.NewGuid().ToString("N"));
+        SaveSystem.CurrentSlot = -1;
+        SaveSystem.ClearLoaded();
+        WorldState.Clear();
+    }
+
+    [TearDown]
+    public void End()
+    {
+        if (System.IO.Directory.Exists(SaveSystem.Folder)) System.IO.Directory.Delete(SaveSystem.Folder, true);
+        SaveSystem.Folder = oldFolder;
+        SaveSystem.CurrentSlot = -1;
+        SaveSystem.ClearLoaded();
+        WorldState.Clear();
+    }
+
+    [Test]
+    public void 슬롯을_안_골랐으면_저장_안함()
+    {
+        Assert.IsFalse(AutoSave.CanSave(out var reason));
+        Assert.AreEqual("슬롯 없음", reason);
+        AutoSave.Request();
+        Assert.IsFalse(SaveSystem.AnySave());
+        Assert.IsTrue(AutoSave.Pending, "막힌 저장 요청은 기억해 둠");
+    }
+
+    [Test]
+    public void 불러오는_중엔_저장_안함()
+    {
+        SaveSystem.Write(1, new SaveData());
+        SaveSystem.BeginContinue(1);
+        Assert.IsFalse(AutoSave.CanSave(out var reason));
+        Assert.AreEqual("불러오는 중", reason);
+    }
+
+    [Test]
+    public void 꺼진_몬스터는_저장을_안_막음()
+    {
+        var go = new GameObject("m"); go.SetActive(false);
+        try { Assert.IsFalse(AutoSave.BlocksSave(go.AddComponent<MonsterStateMachine>())); }
+        finally { UnityEngine.Object.DestroyImmediate(go); }
+        Assert.IsFalse(AutoSave.BlocksSave(null));
+    }
+
+    [Test]
+    public void 이어하기는_씬을_올리기_전에_월드_상태를_먼저_채움()
+    {
+        WorldState.SetFlag(WorldState.TutorialDone);
+        WorldState.Set(new ObjectSave { id = "box", flag = true });
+        SaveSystem.Write(0, SaveSystem.Capture(null, null, "Base&Main1", "Zone_A"));
+        WorldState.Clear();
+
+        Assert.IsTrue(SaveSystem.BeginContinue(0));
+        Assert.IsTrue(WorldState.HasFlag(WorldState.TutorialDone));
+        Assert.IsTrue(WorldState.TryGet("box", out _));
+        Assert.AreEqual("Base&Main1", SaveSystem.Loaded.rootScene);
+    }
+
+    [Test]
+    public void 새_게임은_월드_상태를_비움()
+    {
+        WorldState.SetFlag(WorldState.TutorialDone);
+        SaveSystem.BeginNew(2);
+        Assert.IsFalse(WorldState.HasFlag(WorldState.TutorialDone));
+    }
+
+    [Test]
+    public void 슬롯_화면_새_게임은_아무_슬롯_이어하기는_저장_있는_슬롯만()
+    {
+        Assert.IsTrue(SaveSlotMenu.CanPick(SaveSlotMenu.Mode.NewGame, false));
+        Assert.IsTrue(SaveSlotMenu.CanPick(SaveSlotMenu.Mode.NewGame, true));
+        Assert.IsFalse(SaveSlotMenu.CanPick(SaveSlotMenu.Mode.Continue, false));
+        Assert.IsTrue(SaveSlotMenu.CanPick(SaveSlotMenu.Mode.Continue, true));
+    }
+
+    [Test]
+    public void 슬롯_설명()
+    {
+        Assert.AreEqual("빈 슬롯", SaveSlotMenu.Describe(null));
+        StringAssert.StartsWith("3일차 07:05  Zone_A", SaveSlotMenu.Describe(new SaveInfo { day = 3, hour = 7, minute = 5, zone = "Zone_A", savedAt = "2026-12-14 21:00" }));
+    }
+}
+
+public class AutoSaveEndTests
+{
+    [Test]
+    public void 메인_메뉴로_나가면_슬롯을_놓아서_메뉴에선_저장_안됨()
+    {
+        SaveSystem.CurrentSlot = 1;
+        AutoSave.Request();   // 플레이어가 없어서 막힘 → 기억해 둠
+        Assert.IsTrue(AutoSave.Pending);
+        Assert.IsFalse(AutoSave.SaveAndEnd(), "플레이어가 없으면 저장 못 함");
+        Assert.AreEqual(-1, SaveSystem.CurrentSlot);
+        Assert.IsFalse(AutoSave.Pending);
     }
 }

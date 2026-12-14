@@ -22,6 +22,35 @@ public class Campfire : InteractableBase
 
     public event Action Changed;
 
+    // 세이브: 불 붙었나 + 꺼지는 시각(게임 분). 다시 들어왔을 때 아직 안 꺼질 시각이면 이어서 탐
+    protected override void Start()
+    {
+        base.Start();
+        if (!WorldState.TryGet(SaveId.Of(this), out var o) || !o.flag) return;
+        var c = GameManager.Instance != null ? GameManager.Instance.clock : null;
+        if (c == null || c.TotalMinutes >= o.number) { SaveState(); return; }   // 이미 꺼졌을 시각
+        SetFireVisual(true);
+        IsBurning = true;
+        clock = c;
+        burnEndMinute = o.number;
+        clock.ChangeTime += OnClockChanged;
+        RefreshPrompt();
+        Changed?.Invoke();
+    }
+
+    void SaveState()
+    {
+        string id = SaveId.Of(this);
+        if (id != null) WorldState.Set(new ObjectSave { id = id, flag = IsBurning, number = burnEndMinute });
+    }
+
+    void SetFireVisual(bool on)
+    {
+        if (fireParticle != null) { if (on) fireParticle.Play(); else fireParticle.Stop(); }
+        if (fireLight != null) fireLight.enabled = on;
+        if (fireAudioSource != null) { if (on) fireAudioSource.Play(); else fireAudioSource.Stop(); }
+    }
+
     public override string InteractMessage =>
         Prompt(IsBurning ? "요리하기" : "불피우기");
 
@@ -96,11 +125,10 @@ public class Campfire : InteractableBase
         if (!ConsumeFuel(requiredFuelCount)) return;
 
         IsBurning = true;
-        if (fireParticle != null) fireParticle.Play();
-        if (fireLight != null) fireLight.enabled = true;
-        if (fireAudioSource != null) fireAudioSource.Play();
+        SetFireVisual(true);
         RefreshPrompt();
         StartBurnTimer(GameManager.Instance != null ? GameManager.Instance.clock : null);
+        SaveState();
         Changed?.Invoke();
     }
 
@@ -131,10 +159,9 @@ public class Campfire : InteractableBase
     {
         StopBurnTimer();
         IsBurning = false;
-        if (fireParticle != null) fireParticle.Stop();
-        if (fireLight != null) fireLight.enabled = false;
-        if (fireAudioSource != null) fireAudioSource.Stop();
+        SetFireVisual(false);
         RefreshPrompt();
+        SaveState();
         Changed?.Invoke();
     }
 }

@@ -35,7 +35,13 @@ public static class MonsterManager
         Unregister(created);
         return created;
     }
-    public static void AddPoint(MonsterSpawnPoint p) { points.Add(p); if (p.ActiveAt(isNight)) Spawn(p); }    // 지금 시간에 맞는 포인트만 스폰
+    // 잡은 포인트는 시간과 상관없이 시체로 놓음, 아니면 지금 시간에 맞는 포인트만 스폰
+    public static void AddPoint(MonsterSpawnPoint p)
+    {
+        points.Add(p);
+        if (p.IsKilled) { Spawn(p); p.RestoreKilled(); }
+        else if (p.ActiveAt(isNight)) Spawn(p);
+    }
     public static void RemovePoint(MonsterSpawnPoint p)
     {
         // 씬이 내려가는 중(플레이 종료·씬 전환)이면 몬스터도 같이 파괴되므로 풀로 옮기지 않음
@@ -69,8 +75,10 @@ public static class MonsterManager
     { 
         waitSpawn.Clear();
         waitDespawn.Clear();
+        WorldState.ClearMonsters();   // 기지 귀환 리셋: 잡은 몬스터도 다시 나옴, 시체·드롭도 사라짐
         foreach(var p in points)
         {
+            p.ClearDrops();
             Despawn(p);
             if (p.ActiveAt(isNight)) Spawn(p);
         }
@@ -93,8 +101,8 @@ public static class MonsterManager
         foreach (var p in points)
         {
             if (p.SpawnTime == SpawnTime.Always) continue;
-            if (night) { if (p.Current == null || !p.Current.gameObject.activeSelf) waitSpawn.Add(p); }
-            else if (p.Current != null) waitDespawn.Add(p);
+            if (night) { if ((p.Current == null || !p.Current.gameObject.activeSelf) && !p.IsKilled) waitSpawn.Add(p); }
+            else if (p.Current != null && !p.IsKilled) waitDespawn.Add(p);   // 시체는 아침에도 남음
         }
         foreach (var p in points)
             if (p.Current != null && p.Current.gameObject.activeSelf) p.Current.ApplyPower(Power);

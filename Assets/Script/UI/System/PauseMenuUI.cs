@@ -42,6 +42,7 @@ public class PauseMenuUI : UIPanel
     private void GoMainMenu()
     {
         Time.timeScale = 1f;
+        AutoSave.SaveAndEnd();   // 나가기 전에 저장 (보스전·발각 중이면 마지막 자동 저장이 남음)
         UIStackManager.Clear();
         SceneFlow.Go(mainMenuSceneName);   // Core 빼고 내리고 메뉴 씬을 올림
     }

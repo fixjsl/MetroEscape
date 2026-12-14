@@ -125,6 +125,23 @@ public class Inventory
         OnInventoryChanged?.Invoke();
     }
 
+    // 세이브에서 불러오기: 내용을 통째로 바꿈 (한도 검사 없음). 없는 아이템 코드는 건너뜀
+    public void LoadFrom(IEnumerable<(int code, int count)> items)
+    {
+        slots.Clear();
+        float weight = 0f;
+        foreach (var (code, count) in items)
+        {
+            if (count <= 0 || !ItemManager.TryGet(code, out var item)) continue;
+            slots[code] = slots.TryGetValue(code, out int had) ? had + count : count;
+            weight += item.weight * count;
+        }
+        for (int i = 0; i < QuickSlots.Length; i++) QuickSlots[i] = 0;
+        currentWeight = weight;
+        OnInventoryChanged?.Invoke();
+        OnQuickSlotsChanged?.Invoke();
+    }
+
     public void UseItem(ItemBase itemBase, PlayerStateMachine player)
     {
         if (!slots.ContainsKey(itemBase.itemcode)) return;

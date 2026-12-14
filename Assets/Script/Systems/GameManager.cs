@@ -30,6 +30,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     [SerializeField] private AudioSource bgmSource;
     [SerializeField] private AudioSource sfxSource;
     [SerializeField] private AudioSource ambientSource;
+    [SerializeField] private float autoSaveInterval = 0f;    // 주기 저장 간격(초). 성능 보고 정함 (00) → 0이면 꺼짐
     [SerializeField] private float nightMonsterPower = 1f;   // 밤 몬스터 능력치 배율 (HP·공격력). 미정이라 1 = 강화 없음
 
 
@@ -59,6 +60,7 @@ public class GameManager : SingletonBehaviour<GameManager>
     {
         clock.Tick();
         MonsterManager.Tick(Time.deltaTime);
+        AutoSave.Tick(Time.deltaTime, autoSaveInterval);
     }
 
 }

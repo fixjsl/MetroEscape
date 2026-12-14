@@ -11,6 +11,7 @@ public class GameSceneLoadManager : MonoBehaviour
 
     private readonly HashSet<string> Last_Scenes = new();
     private string currentZone;
+    public static string CurrentZone { get; private set; }   // 플레이어가 서 있는 구역 (세이브·사망 아이템이 씀)
 
     void OnEnable()
     {
@@ -35,6 +36,9 @@ public class GameSceneLoadManager : MonoBehaviour
     {
         if (zone == currentZone) return;
         currentZone = zone;
+        CurrentZone = zone;
+        WorldState.SetFlag(WorldState.Visited(zone));
+        AutoSave.Request();   // 구역에 들어갈 때 저장
 
         var wanted = new HashSet<string> { zone };
         foreach(var n in zonegraph.NeighborsOf(zone,IsUnlocked))
@@ -50,10 +54,12 @@ public class GameSceneLoadManager : MonoBehaviour
         Last_Scenes.Clear();
         Last_Scenes.UnionWith(wanted);
     }
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => CurrentZone = null;
+
     bool IsUnlocked(string unlockId)
     {
-        if (string.IsNullOrEmpty(unlockId)) return false;
-        return false;
+        return WorldState.IsUnlocked(unlockId);
     }
 
 }

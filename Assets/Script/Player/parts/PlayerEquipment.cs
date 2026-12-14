@@ -131,6 +131,31 @@ public class PlayerEquipment
             animator.SetIKPositionWeight(AvatarIKGoal.LeftHand, 0f);
         }
     }
+    // 세이브에서 불러오기: 무기 칸을 통째로 바꿈 (지금 든 무기는 가방에 안 넣고 없앰)
+    public void RestoreWeapons(WeaponItem[] items, int activeSlot)
+    {
+        for (int i = 0; i < WeaponSlotCount; i++)
+        {
+            var old = weaponSlots[i];
+            weaponSlots[i] = null;
+            if (old == null) continue;
+            if (Application.isPlaying) UnityEngine.Object.Destroy(old.gameObject);
+            else UnityEngine.Object.DestroyImmediate(old.gameObject);
+        }
+        CurrentWeapon = null;
+        for (int i = 0; i < WeaponSlotCount && items != null && i < items.Length; i++)
+            if (items[i] != null && items[i].weaponPrefab != null)
+                PlaceInSlot(i, UnityEngine.Object.Instantiate(items[i].weaponPrefab));
+        int slot = activeSlot >= 0 && activeSlot < WeaponSlotCount && weaponSlots[activeSlot] != null
+            ? activeSlot : Math.Max(0, Array.FindIndex(weaponSlots, w => w != null));
+        ActivateSlot(slot);
+    }
+
+    public void SetLight(bool on)
+    {
+        if (IsLightOn != on) ToggleLight();
+    }
+
     public void EquipLight(Light newLight, params GameObject[] parts)
     {
         CurrentLight = newLight;

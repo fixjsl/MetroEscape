@@ -159,6 +159,7 @@ public class TutorialManager : SingletonBehaviour<TutorialManager>
     void EndTutorial()
     {
         // TODO: 튜토리얼 종료 처리
+        WorldState.SetFlag(WorldState.TutorialDone);
         Debug.Log("튜토리얼 완료");
     }
 }

@@ -28,6 +28,7 @@ public class GameClearUI : UIPanel
     private void GoMainMenu()
     {
         Time.timeScale = 1f;
+        AutoSave.SaveAndEnd();
         UIStackManager.Clear();
         SceneFlow.Go(mainMenuSceneName);   // Core 빼고 내리고 메뉴 씬을 올림
     }

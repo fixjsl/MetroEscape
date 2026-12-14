@@ -30,6 +30,29 @@ public class ContainerObject : InteractableBase
 
     public override string InteractMessage => Prompt(open ? closeMessage : openMessage);
 
+    // 세이브: SaveId가 붙은 상자만. 연 적 있나 + 내용
+    protected override void Start()
+    {
+        base.Start();
+        RestoreState();
+        ContentsChanged += SaveState;
+    }
+
+    public void RestoreState()
+    {
+        if (!WorldState.TryGet(SaveId.Of(this), out var o)) return;
+        hasBeenOpened = o.flag;
+        if (o.flag || (o.items != null && o.items.Count > 0)) contents = WorldState.FromCounts(o.items);   // 열었거나 넣어 둔 게 있으면 그 내용 그대로
+        if (disappearAfterOpen && hasBeenOpened) gameObject.SetActive(false);
+    }
+
+    public void SaveState()
+    {
+        string id = SaveId.Of(this);
+        if (id == null) return;
+        WorldState.Set(new ObjectSave { id = id, flag = hasBeenOpened, items = WorldState.ToCounts(contents) });
+    }
+
     protected override void OnInteractInternal(Vector3 interacterPosition)
     {
 
@@ -48,10 +71,14 @@ public class ContainerObject : InteractableBase
         }
 
         if (contents == null)
+        {
             contents = lootTable != null ? lootTable.Roll() : new List<(ItemBase, int)>();
+            ContentsChanged?.Invoke();   // 처음 굴린 내용도 알림 (몬스터 시체 세이브가 받음)
+        }
 
         open = true;
         hasBeenOpened = true;
+        SaveState();
         GameUI.Container?.Open(this);
         RefreshPrompt();
         PlayInteractSound(firstOpenSound, openSound);
@@ -93,6 +120,7 @@ public class ContainerObject : InteractableBase
         open = false;
         hasBeenOpened = false;
         contents = null;
+        WorldState.Remove(SaveId.Of(this));
     }
     public bool UseAt(int index, PlayerStateMachine p)
     {

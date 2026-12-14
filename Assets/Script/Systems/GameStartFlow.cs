@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 //튜토리얼 코드
@@ -25,11 +26,41 @@ public class GameStartFlow : SingletonBehaviour<GameStartFlow>
 
     void Start()
     {
+        if (SaveSystem.Loaded != null) { StartCoroutine(ContinueRoutine(SaveSystem.Loaded)); return; }   // 이어하기는 설명·시작 무기 없이
         Time.timeScale = 0f;
         PlayerStateMachine.Instance.SetMovementLocked(true);
 
         ShowPage(0);
         tutorialPanel.SetActive(true);
+    }
+
+    // 이어하기: 플레이어 상태를 되살리고, 저장한 구역이 올라오면 그 자리에 놓음
+    IEnumerator ContinueRoutine(SaveData data)
+    {
+        tutorialPanel.SetActive(false);
+        Time.timeScale = 1f;
+        var player = PlayerStateMachine.Instance;
+        var clock = GameManager.Instance.clock;
+        player.SetMovementLocked(true);
+        player.Rb.isKinematic = true;   // 구역이 올라오기 전에 떨어지지 않게
+
+        SaveSystem.RestorePlayer(data, player, clock);
+
+        if (!string.IsNullOrEmpty(data.zone))
+        {
+            GameSceneLoadManager.Request(data.zone);
+            float wait = 0f;
+            while ((SceneFlow.IsBusy || !SceneFlow.IsLoaded(data.zone)) && wait < 15f) { wait += Time.unscaledDeltaTime; yield return null; }
+        }
+        yield return null;   // 구역 오브젝트 Start(상자·몬스터 되살리기)가 돈 뒤
+
+        player.transform.position = data.position;
+        player.Rb.position = data.position;
+        player.Rb.linearVelocity = Vector3.zero;
+        player.Rb.isKinematic = false;
+        player.SetMovementLocked(false);
+        clock.Resume();
+        SaveSystem.ClearLoaded();
     }
 
     void ShowPage(int index)

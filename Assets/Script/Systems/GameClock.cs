@@ -29,6 +29,7 @@ public class GameClock
         if (IsNight != wasNight) ChangeNight?.Invoke(IsNight);
     }
     public void Stop() => running = false;
+    public void Resume() => running = true;   // 이어하기: 시각은 세이브대로 두고 흐르게만
     public void Tick() => Tick(UnityEngine.Time.deltaTime);
 
     // 지나간 시간을 직접 넣는 버전 (테스트용, 게임에서는 위 버전을 씀)

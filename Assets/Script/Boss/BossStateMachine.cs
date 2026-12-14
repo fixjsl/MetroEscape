@@ -98,6 +98,13 @@ public class BossStateMachine : MonsterStateMachine
     protected override void Awake()
     {
         base.Awake();
+        // 세이브: 잡은 보스는 다시 안 나옴 (SaveId가 붙은 보스만)
+        string saveId = SaveId.Of(this);
+        if (saveId != null)
+        {
+            if (WorldState.HasFlag(WorldState.BossKilled(saveId))) { gameObject.SetActive(false); return; }
+            Died += () => WorldState.SetFlag(WorldState.BossKilled(saveId));
+        }
         specialTimer = SpecialCooldown;
     }
 

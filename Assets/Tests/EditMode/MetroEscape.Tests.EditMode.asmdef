@@ -4,6 +4,7 @@
     "references": [
         "MetroEscape.Core",
         "MetroEscape.Game",
+        "MetroEscape.UI",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

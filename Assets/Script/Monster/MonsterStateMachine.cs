@@ -1,4 +1,5 @@
 
+using System.Collections.Generic;
 using UnityEngine;
 using MonsterStates;
 
@@ -14,6 +15,9 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     // UI 등 바깥에서 구독 (MonsterUIBinder)
     public event System.Action Hidden;      // HideUI() — 풀로 돌아갈 때
     public event System.Action Respawned;   // CycleRespawn() 끝
+    public event System.Action Died;        // 죽은 순간 (처치 기록용)
+    public event System.Action<ItemPickup> LootSpawned;   // 죽으면서 떨어뜨린 아이템 하나 (세이브가 기록)
+    public ItemPickup ItemPickupPrefab => itemPickupPrefab;
     public PlayerStateMachine Targetplayer {  get; private set; }
     public MonsterState ActiveState => fsm.Current;
     public Rigidbody Rb { get; private set; }
@@ -271,7 +275,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
             AttackCollider.enabled = false;
         }
 
-        if (corpse != null) corpse.enabled = false;
+        if (corpse != null) { corpse.enabled = false; corpse.SetContents(null); }   // 풀에서 다시 쓸 때 이전 시체 내용 비움
 
         IsFrozen = false;
         Rb.isKinematic = false;
@@ -299,8 +303,20 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
         Respawned?.Invoke();
     }
 
+    // 세이브에서 불러온 시체: 그 자리에 죽은 상태로 놓음 (Hp는 안 건드려서 죽음 처리·드롭이 다시 안 일어남)
+    public void RestoreAsCorpse(Vector3 position, List<(ItemBase item, int count)> corpseItems)
+    {
+        transform.position = position;
+        Rb.position = position;
+        Rb.linearVelocity = Vector3.zero;
+        if (corpse != null) corpse.SetContents(corpseItems);   // null이면 아직 안 뒤진 시체 (열 때 새로 굴림)
+        effects.ClearOnDeath();
+        ChangeState<MonsterStates.Die>();
+    }
+
     protected virtual void OnDieHandler()
     {
+        Died?.Invoke();
         effects.ClearOnDeath();
         ChangeState<MonsterStates.Die>();
     }
@@ -328,6 +344,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
             var pos = transform.position + Vector3.up * 0.5f + Vector3.right * (i * 0.5f);
             var pickup = Instantiate(itemPickupPrefab, pos, Quaternion.identity);
             pickup.Setup(drops[i].item, drops[i].count);
+            LootSpawned?.Invoke(pickup);
         }
     }
 

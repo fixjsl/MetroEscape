@@ -147,6 +147,18 @@ public class PlayerArmor
     }
 
     // 이동 속도는 PlayerStatus.SpeedMultiplier가 Modifiers에서 읽음
+    // 세이브에서 불러오기
+    public void SetPart(ArmorPart part, int level, Branch branch, float durability)
+    {
+        var s = GetPart(part);
+        if (s == null) return;
+        s.level = Mathf.Clamp(level, 0, MaxLevel);
+        s.branch = s.level >= 1 ? branch : Branch.None;
+        s.durability = s.tree.maxDurability > 0f ? Mathf.Clamp(durability, 0f, s.tree.maxDurability) : durability;
+        RefreshSpeed();
+        OnArmorChanged?.Invoke();
+    }
+
     void RefreshSpeed()
     {
         if (status == null) return;

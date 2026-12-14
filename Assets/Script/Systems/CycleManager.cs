@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 사망 시 리셋: 플레이어를 기지로, 몬스터·상자 초기화
+// 기지 귀환 리셋: 몬스터(시체·드롭 포함)·상자 초기화. 사망하면 플레이어를 기지로 옮기고 리셋, 걸어서 기지에 들어와도 리셋 (BaseReturnTrigger)
 public class CycleManager : SingletonBehaviour<CycleManager>
 {
 
@@ -9,6 +9,11 @@ public class CycleManager : SingletonBehaviour<CycleManager>
     public void ExecuteCycleReset()
     {
         TeleportPlayerToBase();
+        ResetWorld();
+    }
+
+    public void ResetWorld()
+    {
         MonsterManager.ResetAll();
         ResetContainers();
     }
