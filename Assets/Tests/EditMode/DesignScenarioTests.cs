@@ -1294,3 +1294,17 @@ public class BufferTargetTests
         Assert.IsEmpty(dup, "중복: " + string.Join(", ", dup));
     }
 }
+
+// 아이템 무게는 kg. g으로 넣으면(예: 500) 한 개만 주워도 들고 다닐 무게(80)를 넘음
+public class ItemWeightUnitTests
+{
+    [Test]
+    public void 아이템_무게는_kg_단위()
+    {
+        var wrong = AssetDatabase.FindAssets("t:ItemBase")
+            .Select(g => AssetDatabase.LoadAssetAtPath<ItemBase>(AssetDatabase.GUIDToAssetPath(g)))
+            .Where(i => i != null && (i.weight < 0f || i.weight > 20f))
+            .Select(i => $"{i.name}={i.weight}").ToList();
+        Assert.IsEmpty(wrong, "g 단위로 보이는 무게: " + string.Join(", ", wrong));
+    }
+}

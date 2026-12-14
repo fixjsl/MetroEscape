@@ -17,7 +17,7 @@ MonoBehaviour:
   itemType: 2
   description: "\uC561\uCCB4 \uC774\uC1A1\uC6A9 \uAD00."
   maxamount: 99
-  weight: 500
+  weight: 0.5
   canBurnAsFuel: 0
   materials:
   - item: {fileID: 11400000, guid: 0fd0284b3da48c84f8f5cb33fad6f29a, type: 2}

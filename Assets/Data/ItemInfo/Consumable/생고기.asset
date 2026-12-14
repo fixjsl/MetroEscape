@@ -17,7 +17,7 @@ MonoBehaviour:
   itemType: 1
   description: 
   maxamount: 99
-  weight: 100
+  weight: 0.1
   canBurnAsFuel: 0
   materials: []
   instant:
