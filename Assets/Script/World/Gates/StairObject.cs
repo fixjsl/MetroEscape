@@ -77,10 +77,12 @@ private PlayerStateMachine mountedPlayer;
         
         pos.z = stairOffset.position.z;
         player.Rb.position = pos;
+        player.status.OnDie += OnMountedPlayerDied;
     }
 
     private void Dismount(PlayerStateMachine player)
     {
+        player.status.OnDie -= OnMountedPlayerDied;
         IsOnStair = false;
         mountedPlayer = null;
         player.Rb.linearVelocity = Vector3.zero;
@@ -96,5 +98,21 @@ private PlayerStateMachine mountedPlayer;
         }
 
         player.Rb.position = pos;
+    }
+
+    // 계단 위에서 죽으면 그 자리에서 내림. 안 내리면 부활해 기지로 옮겨진 뒤에도 Update가 계단 높이·z로 끌어당김
+    private void OnMountedPlayerDied()
+    {
+        var player = mountedPlayer;
+        var prev = mountedFrom;
+        mountedFrom = null;
+        if (player != null) Dismount(player);
+        if (prev != null) prev.RefreshPrompt();
+    }
+
+    // 탄 채로 계단 씬이 내려가면 플레이어 죽음 구독만 끊음
+    private void OnDestroy()
+    {
+        if (mountedPlayer != null) mountedPlayer.status.OnDie -= OnMountedPlayerDied;
     }
 }

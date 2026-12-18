@@ -29,12 +29,13 @@ public class PlayerStatus
            ChangeStamina?.Invoke(stamina);
 
             if (stamina <= 0) { isTired = true; StaminaEmpty?.Invoke(); }
-            else if (isTired && stamina >= MaxStamina * TiredRecoverRatio) isTired = false;
+            else if (isTired && stamina >= curMaxStamina * TiredRecoverRatio) isTired = false;
         }
     }
-    // 스태미나가 0이 되면 true, 최대치의 30%까지 회복하면 false (PlayerStateMachine에서 옮김)
+    // 스태미나가 0이 되면 true, 지금 최대치(curMaxStamina)의 30%까지 회복하면 false (PlayerStateMachine에서 옮김)
+    // 기본 최대치(MaxStamina) 기준이면 목마름×과적으로 최대치가 30% 아래로 줄었을 때 영원히 안 풀림
     public bool isTired { get; private set; }
-    const float TiredRecoverRatio = 0.3f;   // 지침은 최대치의 30%까지 회복하면 풀림
+    const float TiredRecoverRatio = 0.3f;   // 지침은 지금 최대치의 30%까지 회복하면 풀림
     public void TickStamina(bool sprinting, float dt) {
         if (!sprinting && Stamina >= curMaxStamina) return;
         Stamina += sprinting ? -SprintCost * dt : StaminaRecoveryRate * dt; 

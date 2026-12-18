@@ -12,6 +12,7 @@ namespace MonsterStates
         public Hit(MonsterStateMachine monster) : base(monster)
         {
         }
+        public override bool IsCombat => true;
         public override void Enter()
         {
             Timer.Reset();

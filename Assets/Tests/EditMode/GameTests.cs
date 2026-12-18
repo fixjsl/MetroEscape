@@ -38,6 +38,25 @@ public class PlayerStatusTests
     }
 
     [Test]
+    public void 목마름과_과적으로_최대치가_줄어도_지침이_풀림()
+    {
+        var s = NewStatus();
+        s.Init();
+        s.Water = 30;                                   // ×0.4
+        s.SetCarriedWeight(11f);                        // 한도 10 초과 → ×0.6
+        Assert.AreEqual(24, s.curMaxStamina);           // 기본 최대치의 30%(30)보다 작음
+
+        s.Stamina = 0;
+        Assert.IsTrue(s.isTired);
+
+        s.TickStamina(false, 0.4f);                     // 6 → 24의 30%(7.2) 아래라 아직 지침
+        Assert.IsTrue(s.isTired);
+
+        s.TickStamina(false, 0.1f);                     // 7.5 → 7.2 넘음
+        Assert.IsFalse(s.isTired);
+    }
+
+    [Test]
     public void 달리면_줄고_가만히_있으면_최대치에서_멈춤()
     {
         var s = NewStatus();

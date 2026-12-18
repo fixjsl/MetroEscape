@@ -9,6 +9,7 @@ namespace MonsterStates
         public Chase(MonsterStateMachine monster) : base(monster)
         {
         }
+        public override bool IsCombat => true;
         public override void Enter()
         {
             Monster.IsReturningFromAttack = false;

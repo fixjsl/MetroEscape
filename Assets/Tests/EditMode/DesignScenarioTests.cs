@@ -1622,6 +1622,19 @@ public class AmbushCombatStateTests
         Assert.IsFalse(MonsterStateMachine.IsCombatState(S<MonsterStates.Move>()));
         Assert.IsFalse(MonsterStateMachine.IsCombatState(S<MonsterStates.Return>()));
     }
+
+    [Test]
+    public void 보스_특수공격도_전투_상태()
+    {
+        Assert.IsTrue(MonsterStateMachine.IsCombatState(S<BossStates.BossSpecial>()));
+    }
+
+    [Test]
+    public void 죽음과_상태없음은_전투_아님()
+    {
+        Assert.IsFalse(MonsterStateMachine.IsCombatState(S<MonsterStates.Die>()));
+        Assert.IsFalse(MonsterStateMachine.IsCombatState(null));
+    }
 }
 
 // 밤 (20:00 ~ 07:00): 밤 판정·밤 전용 스폰포인트·밤 강화
@@ -1685,8 +1698,7 @@ public class NightTests
         var s = ScriptableObject.CreateInstance<MonsterStatus>();
         s.Maxhp = hp; s.atk = atk;
         m.status = s;
-        typeof(MonsterStateMachine).GetField("baseMaxhp", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(m, hp);
-        typeof(MonsterStateMachine).GetField("baseAtk", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(m, atk);
+        s.CaptureBase();
         s.Hp = hp;
         return m;
     }
@@ -2256,5 +2268,52 @@ public class AutoSaveEndTests
         Assert.IsFalse(AutoSave.SaveAndEnd(), "플레이어가 없으면 저장 못 함");
         Assert.AreEqual(-1, SaveSystem.CurrentSlot);
         Assert.IsFalse(AutoSave.Pending);
+    }
+}
+
+// 계단 위에서 죽으면 내려야 함 (안 내리면 부활 후에도 계단 높이·z로 끌려감)
+public class StairDeathTests
+{
+    static void SetPrivate(object o, string field, object value) =>
+        o.GetType().GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(o, value);
+
+    [Test]
+    public void 계단_위에서_죽으면_내리고_z가_돌아옴()
+    {
+        var stairGo = new GameObject("stair"); stairGo.SetActive(false);
+        var offset = new GameObject("offset"); offset.transform.position = new Vector3(0, 0, 5f);
+        var playerGo = new GameObject("player"); playerGo.SetActive(false);   // Awake 안 돌게 꺼 둠
+        var bodyGo = new GameObject("body");                                  // 꺼진 오브젝트의 Rigidbody는 위치가 안 바뀌어서 몸은 켜 둠
+        try
+        {
+            var stair = stairGo.AddComponent<StairObject>();
+            SetPrivate(stair, "stairOffset", offset.transform);
+            var p = playerGo.AddComponent<PlayerStateMachine>();
+            var rb = bodyGo.AddComponent<Rigidbody>();
+            typeof(PlayerStateMachine).GetProperty("Rb").SetValue(p, rb);
+            p.status.Maxhp = 100;
+            p.status.Hp = 100;
+
+            stair.TryInteract(null, p);                  // 탑승
+            Assert.IsTrue(stair.IsOnStair);
+            Assert.AreEqual(5f, p.Rb.position.z, 1e-3f);
+
+            p.status.Hp = 0;                             // 계단 위에서 죽음
+            Assert.IsFalse(stair.IsOnStair);
+            Assert.AreEqual(0f, p.Rb.position.z, 1e-3f);
+
+            p.status.Hp = 100;                           // 부활 뒤 다시 죽어도 이미 내린 계단은 반응 없음
+            stair.TryInteract(null, p);
+            stair.TryInteract(null, p);                  // 탔다가 직접 내림 → 구독도 끊김
+            p.status.Hp = 0;
+            Assert.IsFalse(stair.IsOnStair);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(stairGo);
+            UnityEngine.Object.DestroyImmediate(offset);
+            UnityEngine.Object.DestroyImmediate(playerGo);
+            UnityEngine.Object.DestroyImmediate(bodyGo);
+        }
     }
 }

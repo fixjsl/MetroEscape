@@ -16,14 +16,18 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     public event System.Action Hidden;      // HideUI() — 풀로 돌아갈 때
     public event System.Action Respawned;   // CycleRespawn() 끝
     public event System.Action Died;        // 죽은 순간 (처치 기록용)
-    public event System.Action<ItemPickup> LootSpawned;   // 죽으면서 떨어뜨린 아이템 하나 (세이브가 기록)
+    public event System.Action<ItemPickup> LootSpawned    // 죽으면서 떨어뜨린 아이템 하나 (세이브가 기록). 실제 이벤트는 MonsterLoot
+    {
+        add => Loot.LootSpawned += value;
+        remove => Loot.LootSpawned -= value;
+    }
     public ItemPickup ItemPickupPrefab => itemPickupPrefab;
     public PlayerStateMachine Targetplayer {  get; private set; }
     public MonsterState ActiveState => fsm.Current;
     public Rigidbody Rb { get; private set; }
     public Animator animator { get; private set; }
     private Collider _col;
-    private bool _playerPassing;                   // 지금 플레이어 몸과 충돌을 끈 상태인지
+    private MonsterPassThrough passThrough;        // 기습 가능한 적은 플레이어 몸 통과
     public MonsterStatus status;
     public const float MaxDetectionGauge = 100f;   // 감지 게이지 최대(= 발견)
     public SenseMeter Sense { get; } = new();      // 손전등 감지 진행도 (MonsterDetection이 올리고 MonsterOutline·기습이 읽음)
@@ -32,6 +36,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     [SerializeField] private ItemPickup itemPickupPrefab;
     [SerializeField] private ContainerObject corpse;
     public ContainerObject Corpse => corpse;
+    public MonsterLoot Loot { get; private set; }   // 드롭·시체 상자
 
     [SerializeField]
     public Transform spawnpoint;
@@ -99,17 +104,17 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     {
 
         status = Instantiate(status);
-        baseMaxhp = status.Maxhp;
-        baseAtk = status.atk;
+        status.CaptureBase();
         IsReturningFromAttack = false;
         status.Hp = status.Maxhp;
         Rb = GetComponent<Rigidbody>();
         animator = GetComponent<Animator>();
         _col = GetComponent<Collider>();
         _audio = GetComponent<AudioSource>();
-        if (corpse != null) corpse.enabled = false;
+        passThrough = new MonsterPassThrough(this, _col);
+        Loot = new MonsterLoot(transform, lootTable, itemPickupPrefab, corpse);
         status.OnDie += OnDieHandler;
-        status.OnDie += SpawnLoot;
+        status.OnDie += Loot.SpawnLoot;
         Cry += OnCry; 
         if (UseDetection) detection = new MonsterDetection(this);
         effects = new EffectRunner(this);
@@ -139,20 +144,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
         // 처형이 끝나도 전투로 안 돌아오고 기습 처형이 또 됐음
         if (!IsFrozen) detection?.Tick();
         RaiseCried();
-        UpdatePlayerPassThrough();
-    }
-
-    // 손전등으로 감지해 둔(기습 가능한) 적은 플레이어 몸과 부딪히지 않음.
-    // 부딪히면 OnCollisionEnter가 발각(전투)으로 넘겨서 기습할 수 없었음.
-    // 레이어를 바꾸면 Stun 레이어 교체·처형 OverlapSphere 마스크와 엉키므로, 이 몸과 플레이어 몸 한 쌍만 충돌을 끔
-    void UpdatePlayerPassThrough()
-    {
-        bool pass = Sense.IsSensed && CanBeExecuted() && !(ActiveState is Die);
-        if (pass == _playerPassing) return;
-        var player = PlayerStateMachine.Instance;
-        if (player == null || _col == null) return;
-        IgnoreBodies(_col, player.GetComponents<Collider>(), pass);
-        _playerPassing = pass;
+        passThrough.Tick();
     }
 
     // body와 others 중 트리거가 아닌 콜라이더끼리 충돌을 끄거나 켬 (트리거=공격 판정은 그대로)
@@ -220,8 +212,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
     // (전투 중에도 빛·소리가 없으면 게이지가 줄어서, 전투 중인 적이 다시 기습 대상이 됐음)
     public virtual bool CanBeExecuted() => status.detection_gauge < MaxDetectionGauge && !IsInCombatState;
     public bool IsInCombatState => IsCombatState(ActiveState);
-    public static bool IsCombatState(MonsterState s) =>
-        s is Battle || s is MonsterStates.Attack || s is Chase || s is MonsterStates.Hit || s is Stun;
+    public static bool IsCombatState(MonsterState s) => s != null && s.IsCombat;   // 어느 상태가 전투인지는 각 상태의 IsCombat
 
     public void SetTarget(PlayerStateMachine target)
     {
@@ -251,15 +242,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
         float targetY = dirToPlayer > 0 ? 90f : 270f;
         Rb.rotation = Quaternion.Euler(0, targetY, 0);
     }
-    // 밤 강화: 최대 HP·공격력에 배율 (낮이면 1 = 원래 값). HP는 비율을 유지해서 늘고 줆
-    float baseMaxhp, baseAtk;
-    public void ApplyPower(float k)
-    {
-        float ratio = status.Maxhp > 0 ? status.Hp / status.Maxhp : 1f;
-        status.Maxhp = baseMaxhp * k;
-        status.atk = baseAtk * k;
-        if (status.Hp > 0) status.Hp = status.Maxhp * ratio;   // 죽은 몬스터는 그대로 (살아나면 안 됨)
-    }
+    public void ApplyPower(float k) => status.ApplyPower(k);   // 밤 강화 (MonsterStatus.ApplyPower)
 
     public void CycleRespawn()
     {
@@ -275,7 +258,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
             AttackCollider.enabled = false;
         }
 
-        if (corpse != null) { corpse.enabled = false; corpse.SetContents(null); }   // 풀에서 다시 쓸 때 이전 시체 내용 비움
+        Loot.ResetCorpse();   // 풀에서 다시 쓸 때 이전 시체 내용 비움
 
         IsFrozen = false;
         Rb.isKinematic = false;
@@ -309,7 +292,7 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
         transform.position = position;
         Rb.position = position;
         Rb.linearVelocity = Vector3.zero;
-        if (corpse != null) corpse.SetContents(corpseItems);   // null이면 아직 안 뒤진 시체 (열 때 새로 굴림)
+        Loot.RestoreCorpse(corpseItems);
         effects.ClearOnDeath();
         ChangeState<MonsterStates.Die>();
     }
@@ -335,19 +318,6 @@ public class MonsterStateMachine : MonoBehaviour, IEffectTarget, IDamageable
         FaceTowardX(targetX);
         animator.CrossFade(moveAnim, 0.0001f);
     }
-    private void SpawnLoot()
-    {
-        if (lootTable == null || itemPickupPrefab == null) return;
-        var drops = lootTable.Roll();
-        for (int i = 0; i < drops.Count; i++)
-        {
-            var pos = transform.position + Vector3.up * 0.5f + Vector3.right * (i * 0.5f);
-            var pickup = Instantiate(itemPickupPrefab, pos, Quaternion.identity);
-            pickup.Setup(drops[i].item, drops[i].count);
-            LootSpawned?.Invoke(pickup);
-        }
-    }
-
     void OnAnimatorMove()
     {
         Rb.MoveRotation(Rb.rotation * animator.deltaRotation);

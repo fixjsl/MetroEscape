@@ -95,7 +95,7 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
         return noise / dist;
     }
 
-    // 플레이어가 이 적을 비추고 있을 때만 (손전등 범위 안 + 사이에 벽 없음)
+    // 발각됨 (게이지 100). 상태가 전투인지(MonsterState.IsCombat)와는 다른 기준
     bool InCombat() => owner.status.detection_gauge >= MonsterStateMachine.MaxDetectionGauge;
 
     bool IsPlayerInBox(Vector3 halfExtents)
@@ -105,6 +105,7 @@ public class MonsterDetection : CharacterSystem<MonsterStateMachine>
         return new Bounds(owner.transform.position, halfExtents * 2f).Intersects(body.bounds);
     }
 
+    // 플레이어가 이 적을 비추고 있을 때만 (손전등 범위 안 + 사이에 벽 없음)
     float CalculateLightAwareness(PlayerStateMachine player, bool lit, float dist)
     {
         if (!lit) return 0f;

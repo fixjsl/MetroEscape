@@ -13,6 +13,7 @@ public class Battle : MonsterState
 
 
     public Battle(MonsterStateMachine monster) : base(monster) { }
+    public override bool IsCombat => true;
 
     public override void Enter()
     {

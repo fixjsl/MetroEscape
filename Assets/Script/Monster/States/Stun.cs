@@ -7,9 +7,10 @@ namespace MonsterStates
         IntervalTimer stunTimer = new IntervalTimer();
 
         
-        public Stun(MonsterStateMachine monster) : base(monster) { 
+        public Stun(MonsterStateMachine monster) : base(monster) {
 
         }
+        public override bool IsCombat => true;
         public override void Enter()
         {
             Monster.gameObject.layer = LayerCache.Stun;

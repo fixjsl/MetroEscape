@@ -50,4 +50,15 @@ public class MonsterStatus : ScriptableObject
 
     public event Action<float> ChangeHP;
     public event Action OnDie;
+
+    // 밤 강화: 최대 HP·공격력에 배율 (낮이면 1 = 원래 값). HP는 비율을 유지해서 늘고 줆
+    [NonSerialized] float baseMaxhp, baseAtk;   // 배율 전 원래 값
+    public void CaptureBase() { baseMaxhp = Maxhp; baseAtk = atk; }   // Instantiate 직후 한 번
+    public void ApplyPower(float k)
+    {
+        float ratio = Maxhp > 0 ? Hp / Maxhp : 1f;   // Maxhp를 바꾸기 전에 비율부터 (Hp setter가 Maxhp로 Clamp함)
+        Maxhp = baseMaxhp * k;
+        atk = baseAtk * k;
+        if (Hp > 0) Hp = Maxhp * ratio;   // 죽은 몬스터는 그대로 (살아나면 안 됨)
+    }
 }

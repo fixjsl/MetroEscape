@@ -31,6 +31,9 @@ public abstract class MonsterState : State
         }
         public virtual void OnAnimationFinished() {}
         public virtual void OnTurnAnimationFinished() { }
+
+        // 전투 중인 상태면 true (기습 불가·밤 몬스터 정리 보류). 전투 상태를 새로 만들면 그 클래스에서 override
+        public virtual bool IsCombat => false;
     }
 
 

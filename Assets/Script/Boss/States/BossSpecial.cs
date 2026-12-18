@@ -7,6 +7,7 @@ namespace BossStates
     public class BossSpecial : BossState
     {
         public BossSpecial(BossStateMachine boss) : base(boss) { }
+        public override bool IsCombat => true;
 
         public override void Enter()
         {

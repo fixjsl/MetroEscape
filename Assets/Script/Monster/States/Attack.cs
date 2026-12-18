@@ -7,6 +7,7 @@ namespace MonsterStates
         public Attack(MonsterStateMachine monster) : base(monster)
         {
         }
+        public override bool IsCombat => true;
         public override void Enter()
         {
             Monster.Rb.linearVelocity = Vector3.zero;
