@@ -9427,13 +9427,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8181780959466384565}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 51.7, y: 25.6, z: -95.8}
+  m_LocalRotation: {x: 0.1037844, y: 0, z: 0, w: 0.9945999}
+  m_LocalPosition: {x: 70.23566, y: 44.2, z: -96.5}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1280969338171282936}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 11.914, y: 0, z: 0}
 --- !u!20 &4494699200372399014
 Camera:
   m_ObjectHideFlags: 0
@@ -9550,7 +9550,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraFollow
   target: {fileID: 2161887602799192748}
-  offset: {x: 0, y: 21, z: -95.8}
+  offset: {x: 0, y: 39.2, z: -95.8}
   followInertia: 0.5
   catchUpSpeed: 1.5
   snapDistance: 100
